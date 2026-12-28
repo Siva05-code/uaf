@@ -6,6 +6,12 @@ UAF-Net reconstructs knee MRI from retrospectively undersampled complex k-space.
 
 **UAF-Net** stands for Uncertainty-Aware Frequency-Adaptive Physics-Constrained Unrolled Network. This Phase 2 project extends earlier single-coil diffusion research to complex multicoil data.
 
+## Download the trained model
+
+[Best V2 weights](outputs/v2/best.pt) · [Final report and detailed outputs](outputs/v2/public/README.md) · [Portable training state](outputs/v2/public/uaf_v2_resume.pt)
+
+After installing the dependencies, run `python reconstruct.py scan.h5 outputs/v2/best.pt --R 4` with an authorized fully sampled scan. No retraining is required.
+
 ## Versions
 
 - **V1** has completed training and evaluation. The [training record](reproducibility/v1/TRAINING.md) describes the experiment.
@@ -87,4 +93,4 @@ This saves a reconstruction PNG and an NPZ with prediction, target and predicted
 | [reproducibility/v1](reproducibility/v1) | Earlier training, evaluation and reporting code |
 | [results/v1](results/v1) | Aggregate metrics and training records |
 
-The public source tree excludes scans, private manifests, checkpoints, generated reports with MRI images, and account-specific configuration. The local workspace keeps these under `outputs/` and `.private/`. Do not commit generated frozen scripts containing embedded model weights.
+The public source tree excludes scans, private manifests, intermediate checkpoints, generated reports with MRI images, and account-specific configuration. The local workspace keeps these under `outputs/` and `.private/`. Do not commit generated frozen scripts containing embedded model weights.

@@ -2,6 +2,7 @@
 
 import csv
 import gc
+import hashlib
 import json
 import os
 import random
@@ -67,6 +68,11 @@ def train(root, out, config=CONFIG, segment=50, stop_at=None):
     )
     if source:
         state = load(source)
+        if "manifest" not in state:
+            digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+            if state.pop("manifest_sha256", None) != digest:
+                raise ValueError("Dataset split does not match portable checkpoint")
+            state["manifest"] = manifest
         if state["config"] != config or state["manifest"] != manifest:
             raise ValueError(
                 "Refusing to resume with a different split or configuration"

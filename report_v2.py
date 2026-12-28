@@ -12,12 +12,14 @@ rows = read(folder / "test.csv")
 manifest = json.load(open(folder / "volumes.json"))
 names = [Path(p).name for p in manifest["test"]]
 assert len(names) == 19 and len(rows) == 513
-assert (
-    manifest
-    == torch.load(g / "uaf_v2_resume.pt", map_location="cpu", weights_only=True)[
-        "manifest"
-    ]
-)
+resume_path = g / "uaf_v2_resume.pt"
+if not resume_path.exists():
+    resume_path = g / "public/uaf_v2_resume.pt"
+resume = torch.load(resume_path, map_location="cpu", weights_only=True)
+if "manifest" in resume:
+    assert manifest == resume["manifest"]
+else:
+    assert hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest() == resume["manifest_sha256"]
 keys = {(r["volume"], int(r["offset"]), int(r["R"]), r["method"]) for r in rows}
 methods = ["adjoint", "CG-SENSE", "UAF"]
 assert keys == {

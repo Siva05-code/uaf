@@ -18,7 +18,7 @@ The owner's Kaggle notebooks require permission. All V2 source needed for a new 
 ## Reproduce V2
 
 1. Import [UAF_V2.ipynb](UAF_V2.ipynb), attach the dataset and enable a GPU. Run all cells. The included notebook is standalone. To change the model, edit [uaf.py](uaf.py) and [train_v2.py](train_v2.py), then rebuild the notebook with the commands below.
-2. Download the same run's **best.pt**, **uaf_v2_resume.pt** and **history.csv** into the local outputs/v2 directory. The public repository excludes these private binary artifacts. If you have access to the verified outputs, you can use those instead of training. The recorded best.pt SHA-256 is `273c774575d0ad7f9e7e3c36f9a15e5ce95e5c2765d7c759fbd11f20234efe71`.
+2. Download the same run's **best.pt**, **uaf_v2_resume.pt** and **history.csv** into the local outputs/v2 directory. The repository includes the selected weights and a portable checkpoint with a split digest instead of filenames. To reproduce the recorded evaluation, skip training and use the checked-in files. If you have access to the verified outputs, you can use those instead of training. The recorded best.pt SHA-256 is `273c774575d0ad7f9e7e3c36f9a15e5ce95e5c2765d7c759fbd11f20234efe71`.
 3. Generate the private evaluation script. It embeds the selected checkpoint, checks the split against the saved manifest and verifies the checkpoint digest. A different dataset version, mounting path or file list can fail this check. Investigate mismatches before evaluating.
 4. Run the script in a private CPU notebook with the same dataset. Download the outputs including the log, then build the local report. The report expects the recorded split size of 19 reserved volumes.
 

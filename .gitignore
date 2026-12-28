@@ -1,5 +1,4 @@
 .private/
-outputs/
 prediction/
 .venv/
 .testenv/
@@ -11,7 +10,6 @@ __pycache__/
 kaggle.json
 *.h5
 *.hdf5
-*.pt
 *.pth
 *.npz
 *.npy
@@ -22,3 +20,10 @@ volumes.json
 kernel-metadata.json
 frozen_run/
 .ruff_cache/
+outputs/*
+!outputs/v2/
+outputs/v2/*
+!outputs/v2/public/
+*.pt
+!outputs/v2/public/uaf_v2_resume.pt
+!outputs/v2/best.pt

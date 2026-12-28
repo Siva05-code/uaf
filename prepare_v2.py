@@ -6,13 +6,14 @@ import hashlib, json, base64, os, torch
 folder = Path(".private/eval_v2")
 folder.mkdir(parents=True, exist_ok=True)
 root = Path("outputs/v2")
-resume = torch.load(root / "uaf_v2_resume.pt", map_location="cpu", weights_only=True)
+resume = torch.load((root / "uaf_v2_resume.pt") if (root / "uaf_v2_resume.pt").exists() else (root / "public/uaf_v2_resume.pt"), map_location="cpu", weights_only=True)
 payload = (root / "best.pt").read_bytes()
 ck = torch.load(root / "best.pt", map_location="cpu", weights_only=True)
 assert resume["complete"] and ck["epoch"] == resume["best"]["epoch"]
 assert all(
     torch.equal(t, resume["best"]["weights"][k]) for k, t in ck["weights"].items()
 )
+split_hash = resume.get("manifest_sha256") or hashlib.sha256(json.dumps(resume["manifest"],sort_keys=True).encode()).hexdigest()
 source = (
     Path("uaf.py").read_text()
     + f"""
@@ -22,7 +23,7 @@ root=Path('/kaggle/input')
 out=Path('/kaggle/working')
 groups=split_files(root)
 manifest={{k:[str(f.relative_to(root)) for f in v] for k,v in groups.items()}}
-assert manifest=={resume["manifest"]!r}
+assert hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()=={split_hash!r}
 (out/'volumes.json').write_text(json.dumps(manifest))
 payload=base64.b64decode({base64.b64encode(payload).decode()!r})
 assert hashlib.sha256(payload).hexdigest()=={hashlib.sha256(payload).hexdigest()!r}
