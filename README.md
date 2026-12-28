@@ -1,0 +1,65 @@
+# UAF-Net for multicoil knee MRI
+
+UAF-Net reconstructs knee MRI from retrospectively undersampled complex k-space. Four learned correction blocks combine frequency attention and a variance head with conjugate-gradient data consistency. The model estimates coil sensitivities from central calibration lines. This is a research prototype with no clinical validation.
+
+## Versions
+
+- **V1** has completed training and evaluation. The [training record](reproducibility/v1/TRAINING.md) describes the experiment.
+- **V2** expands training and validation coverage. The notebook trains from scratch unless a compatible V2 checkpoint is present. V2 has no final test results here.
+
+## V1 results
+
+The filename-level holdout contained 19 volumes. Each metric averages three slices per volume and then weights volumes equally. These measurements use retrospective masks, with acceleration calculated from stored width. Subject independence and official split membership are unverified.
+
+| Acceleration | Adjoint PSNR | CG-SENSE PSNR | UAF PSNR | UAF SSIM | UAF NMSE | UAF measured error |
+|---|---:|---:|---:|---:|---:|---:|
+| 4× | 28.11 | 28.55 | 31.28 | 0.7634 | 0.01544 | 0.17159 |
+| 6× | 27.19 | 27.57 | 29.69 | 0.7230 | 0.02064 | 0.13335 |
+| 8× | 26.76 | 27.09 | 28.71 | 0.7016 | 0.02511 | 0.10889 |
+
+UAF-Net improved mean PSNR (dB), SSIM and NMSE relative to both baselines, with higher measured k-space error at all three accelerations. Uncertainty correlated weakly with absolute error. See [all aggregate metrics](results/v1/summary.csv) and [paired PSNR differences](results/v1/paired.csv). The single-coil Phase 1 experiment used a different measurement model. Its scores are not directly comparable.
+
+## Train on Kaggle
+
+1. Import [UAF_V2.ipynb](UAF_V2.ipynb) into a private Kaggle notebook.
+2. Attach the [fastMRI multicoil knee dataset](https://www.kaggle.com/datasets/arafatshovon/fastmri-knee-multicoil). Use data you are authorized to access and follow its terms.
+3. Select a GPU and enable file persistence for interactive sessions. Run the notebook. Outputs go to the Kaggle working directory.
+
+The V2 plan uses up to 50 epochs and four distinct slices per training volume per epoch, rotating through 16 central slices. The 156 training volumes yield 624 updates per epoch. Training uses AdamW, an initial learning rate of 0.0002, cosine decay, gradient clipping at 1 and mixed 4×, 6× and 8× masks. The measured consistency loss weight is 0.25, up from 0.08 in V1. The variance head still needs calibration testing.
+
+Checkpoint selection uses 95 slices across 19 validation volumes. Each volume contributes three 4× slices, one 6× slice and one 8× slice. The objective is NMSE + 0.06 × (1 − SSIM) + 0.12 × relative measured k-space error. Early stopping requires at least 15 completed epochs and 10 epochs without improvement. The old test split stays out of model selection. Use a new independent cohort for strong generalization claims after V2 tuning.
+
+### Recovery
+
+The trainer atomically replaces `uaf_v2_resume.pt` every 25 optimizer steps and at epoch boundaries. This contains the current and best model weights, optimizer, learning-rate schedule, RNG states, volume manifest, epoch history and progress within the epoch. Sample order, offsets and masks are deterministic. The script retries runtime and I/O exceptions three times. It refuses mismatched split manifests or training configurations.
+
+To continue a new session, retain the working directory or attach exactly one prior output containing the restart file. A local restart file takes priority. Re-running a completed checkpoint does not train more epochs. If validation is interrupted, the validation pass repeats. If the entire runtime disappears, only persisted or separately backed-up files can be restored. Keep private backups. An inference-only `best.pt` does not contain the optimizer.
+
+## Local use
+
+Use a Python 3.11 environment with the dependencies below. The synthetic test exercises the encoding operators, mid-epoch interruption and cross-session continuation. CUDA may exhibit numerical differences across runs.
+
+```bash
+python -m pip install -r requirements.txt
+python test_resume.py
+```
+
+For a fully sampled multicoil HDF5 file with a matching reconstruction_rss target and your own trained checkpoint, run the following command.
+
+```bash
+python reconstruct.py scan.h5 best.pt --R 4 --offset 0 --out prediction
+```
+
+This saves a reconstruction PNG and an NPZ with prediction, target and predicted standard deviation. It also prints PSNR, SSIM, NMSE and relative measured error.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| [uaf.py](uaf.py) | Multicoil operators, masks, image metrics and model |
+| [train_v2.py](train_v2.py) | Restartable trainer and validation |
+| [build_kaggle.py](build_kaggle.py) | Generate the notebook and private CLI payload with KAGGLE_OWNER set |
+| [reproducibility/v1](reproducibility/v1) | Earlier training, evaluation and reporting code |
+| [results/v1](results/v1) | Aggregate metrics and training records |
+
+The public source tree excludes scans, private manifests, checkpoints, generated reports with MRI images, and account-specific configuration. The local workspace keeps these under `outputs/` and `.private/`. Do not commit generated frozen scripts containing embedded model weights.
