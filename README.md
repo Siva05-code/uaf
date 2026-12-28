@@ -5,7 +5,7 @@ UAF-Net reconstructs knee MRI from retrospectively undersampled complex k-space.
 ## Versions
 
 - **V1** has completed training and evaluation. The [training record](reproducibility/v1/TRAINING.md) describes the experiment.
-- **V2** expands training and validation coverage. The notebook trains from scratch unless a compatible V2 checkpoint is present. V2 has no final test results here.
+- **V2** completed 50 epochs (31,200 updates). [Epoch 46](results/v2/history.csv) had the lowest selection score over 95 mixed-acceleration validation slices. Mean PSNR was 31.034 dB, SSIM 0.7423, NMSE 0.01573 and relative measured error 0.14651. These are validation metrics. The notebook trains from scratch unless a compatible V2 checkpoint is present. V2 has no final test results here.
 
 ## V1 results
 
@@ -25,7 +25,7 @@ UAF-Net improved mean PSNR (dB), SSIM and NMSE relative to both baselines, with 
 2. Attach the [fastMRI multicoil knee dataset](https://www.kaggle.com/datasets/arafatshovon/fastmri-knee-multicoil). Use data you are authorized to access and follow its terms.
 3. Select a GPU and enable file persistence for interactive sessions. Run the notebook. Outputs go to the Kaggle working directory.
 
-The V2 plan uses up to 50 epochs and four distinct slices per training volume per epoch, rotating through 16 central slices. The 156 training volumes yield 624 updates per epoch. Training uses AdamW, an initial learning rate of 0.0002, cosine decay, gradient clipping at 1 and mixed 4×, 6× and 8× masks. The measured consistency loss weight is 0.25, up from 0.08 in V1. The variance head still needs calibration testing.
+The V2 configuration allows up to 50 epochs and four distinct slices per training volume per epoch, rotating through 16 central slices. The 156 training volumes yield 624 updates per epoch. Training uses AdamW, an initial learning rate of 0.0002, cosine decay, gradient clipping at 1 and mixed 4×, 6× and 8× masks. The measured consistency loss weight is 0.25, up from 0.08 in V1. The variance head still needs calibration testing.
 
 Checkpoint selection uses 95 slices across 19 validation volumes. Each volume contributes three 4× slices, one 6× slice and one 8× slice. The objective is NMSE + 0.06 × (1 − SSIM) + 0.12 × relative measured k-space error. Early stopping requires at least 15 completed epochs and 10 epochs without improvement. The old test split stays out of model selection. Use a new independent cohort for strong generalization claims after V2 tuning.
 
