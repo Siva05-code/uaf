@@ -6,6 +6,8 @@ UAF-Net reconstructs knee MRI from retrospectively undersampled complex k-space.
 
 **UAF-Net** stands for Uncertainty-Aware Frequency-Adaptive Physics-Constrained Unrolled Network. This Phase 2 project extends earlier single-coil diffusion research to complex multicoil data.
 
+[Interactive HTML results](docs/index.html) · Download the file and open it in your browser to explore all three acceleration factors and 50 validation epochs offline.
+
 ## Download the trained model
 
 [Best V2 weights](outputs/v2/best.pt) · [Final report and detailed outputs](outputs/v2/public/README.md) · [Portable training state](outputs/v2/public/uaf_v2_resume.pt)
