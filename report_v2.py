@@ -232,7 +232,7 @@ def figure(i, R):
 html = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UAF-Net V2 | Final evaluation</title>
 <style>body{max-width:1140px;margin:3% auto;padding:0 3%;font:17px/1.55 system-ui;color:#142d40}h1{letter-spacing:-.04em;font-size:2.2em}h2{margin-top:2em}table{border-collapse:collapse;width:100%;font:clamp(11px,2vw,16px) system-ui;font-variant-numeric:tabular-nums}td,th{padding:9px 4px;text-align:right;border-bottom:1px solid #dae5ec}th{background:#123246;color:white}td:first-child,th:first-child{text-align:left}tr:has(td:nth-child(2):last-child){color:#097866}button{padding:9px 16px;margin:0 5px 12px 0;background:#edf4f5;border:0;border-radius:6px;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#12665f;color:white}img{width:100%;border-radius:8px}small{color:#13695e;font-weight:bold}section{padding:1em;background:#eaf6f5}</style>
 <small>FASTMRI KNEE · MULTICOIL · EPOCH 46</small><h1>UAF-Net V2 reconstruction results</h1>
-<p>19 reserved volumes · 57 slices · 3 acceleration factors · 513 method-level measurements. This is a retrospective evaluation on a previously examined split. Patient independence is unverified. Image metrics improved over both baselines at each rate, while measured error increased. Predicted uncertainty correlated weakly with absolute error.</p>
+<p>19 reserved volumes · 57 slices · 3 acceleration factors · 513 method-level measurements. This is a retrospective evaluation on a previously examined split. Patient independence is unverified. Compare both image quality and measured error in the table below.</p>
 """
 html += f"<section>At 4×, UAF-Net averaged {summary[2]['PSNR']:.2f} dB PSNR, {summary[2]['SSIM']:.4f} SSIM and {summary[2]['NMSE']:.5f} NMSE. Relative measured error was {summary[2]['Ek']:.4f} versus {summary[0]['Ek']:.4f} for the adjoint and {summary[1]['Ek']:.4f} for CG-SENSE.</section>"
 html += "<h2>Reconstruction gallery</h2><p>Choose an example and acceleration. The top row uses the same intensity range across methods. The bottom row shows absolute errors and predicted standard deviation on a shared scale. Bright areas in the SD panel indicate higher predicted uncertainty.</p>"
@@ -265,9 +265,8 @@ html += (
     + table(diag)
 )
 html += f"<p>{sum(p.numel() for p in model.parameters()):,} trainable parameters. Median Kaggle CPU time per forward call excludes file loading, sensitivity estimation and metrics. GPU timing was not measured.</p>"
-html += (
-    '<h2>Training history</h2><img alt="Validation metrics over 50 epochs" src="'
-    + embed(Image.open(g / "validation.png"))
-    + '"><p>Central slices and offsets ±3 were sampled at nominal 4×, 6× and 8× using matched masks, with no added noise. Each model image is compared with the center-cropped RSS reference. The selected examples are the central slices of volumes 1, 7 and 13 in the saved split. For research use only.</p></html>'
-)
+html = html.replace("EPOCH 46", f"EPOCH {ck['epoch']}")
+if (g / "validation.png").exists():
+    html += '<h2>Training history</h2><img alt="Validation metrics" src="' + embed(Image.open(g / "validation.png")) + '">'
+html += "<p>Central slices and offsets ±3 were sampled at nominal 4×, 6× and 8× using matched masks, with no added noise. Each model image is compared with the center-cropped RSS reference. The selected examples are the central slices of volumes 1, 7 and 13 in the saved split. For research use only.</p></html>"
 (g / "Final_Evaluation.html").write_text(html)

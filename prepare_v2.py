@@ -9,7 +9,7 @@ root = Path("outputs/v2")
 resume = torch.load(root / "uaf_v2_resume.pt", map_location="cpu", weights_only=True)
 payload = (root / "best.pt").read_bytes()
 ck = torch.load(root / "best.pt", map_location="cpu", weights_only=True)
-assert resume["complete"] and ck["epoch"] == 46
+assert resume["complete"] and ck["epoch"] == resume["best"]["epoch"]
 assert all(
     torch.equal(t, resume["best"]["weights"][k]) for k, t in ck["weights"].items()
 )

@@ -2,6 +2,10 @@
 
 UAF-Net reconstructs knee MRI from retrospectively undersampled complex k-space. Four learned correction blocks combine frequency attention and a variance head with conjugate-gradient data consistency. The model estimates coil sensitivities from central calibration lines. This is a research prototype with no clinical validation.
 
+[Dataset](https://www.kaggle.com/datasets/arafatshovon/fastmri-knee-multicoil/data) · [Standalone training notebook](UAF_V2.ipynb) · [Kaggle links and reproduction guide](KAGGLE.md) · [All V2 metrics](results/v2/summary.csv)
+
+**UAF-Net** stands for Uncertainty-Aware Frequency-Adaptive Physics-Constrained Unrolled Network. This Phase 2 project extends earlier single-coil diffusion research to complex multicoil data.
+
 ## Versions
 
 - **V1** has completed training and evaluation. The [training record](reproducibility/v1/TRAINING.md) describes the experiment.
@@ -19,7 +23,9 @@ Three slices per volume from 19 previously examined volumes were evaluated at ea
 
 Mean image metrics improved over the adjoint and CG-SENSE at each rate, while measured error was higher. Predicted standard deviation correlated weakly with absolute error. See [baseline metrics](results/v2/summary.csv), [paired volume bootstrap](results/v2/paired.csv) and [CPU timing and uncertainty diagnostics](results/v2/diagnostics.csv).
 
-For the recorded experiment, place the matching best.pt and uaf_v2_resume.pt under outputs/v2, set KAGGLE_OWNER, and run python prepare_v2.py. Keep the generated .private/eval_v2 script private because it embeds weights. Run it on Kaggle CPU, download the outputs and kernel log to outputs/v2/evaluation, and place the training chart at outputs/v2/validation.png. Run python report_v2.py to validate the checkpoint digest, masks and records and generate nine image panels and an offline HTML report.
+![V2 validation curves across 50 epochs with epoch 46 marked](results/v2/validation.png)
+
+See [Kaggle runs and reproduction](KAGGLE.md) for the private experiment links, checkpoint verification and report generation instructions.
 
 ## V1 results
 
@@ -73,6 +79,11 @@ This saves a reconstruction PNG and an NPZ with prediction, target and predicted
 | [uaf.py](uaf.py) | Multicoil operators, masks, image metrics and model |
 | [train_v2.py](train_v2.py) | Restartable trainer and validation |
 | [build_kaggle.py](build_kaggle.py) | Generate the notebook and private CLI payload with KAGGLE_OWNER set |
+| [prepare_v2.py](prepare_v2.py) | Checkpoint verification and private evaluation script generator |
+| [report_v2.py](report_v2.py) | Volume metrics, uncertainty analysis and reconstruction gallery |
+| [reconstruct.py](reconstruct.py) | Single-slice reconstruction |
+| [test_resume.py](test_resume.py) | Synthetic interruption and recovery test |
+| [results/v2](results/v2) | V2 training curves, evaluation and uncertainty metrics |
 | [reproducibility/v1](reproducibility/v1) | Earlier training, evaluation and reporting code |
 | [results/v1](results/v1) | Aggregate metrics and training records |
 
