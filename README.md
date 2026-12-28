@@ -5,7 +5,21 @@ UAF-Net reconstructs knee MRI from retrospectively undersampled complex k-space.
 ## Versions
 
 - **V1** has completed training and evaluation. The [training record](reproducibility/v1/TRAINING.md) describes the experiment.
-- **V2** completed 50 epochs (31,200 updates). [Epoch 46](results/v2/history.csv) had the lowest selection score over 95 mixed-acceleration validation slices. Mean PSNR was 31.034 dB, SSIM 0.7423, NMSE 0.01573 and relative measured error 0.14651. These are validation metrics. The notebook trains from scratch unless a compatible V2 checkpoint is present. V2 has no final test results here.
+- **V2** completed 50 epochs (31,200 updates). [Epoch 46](results/v2/history.csv) had the lowest selection score over 95 mixed-acceleration validation slices. Mean PSNR was 31.034 dB, SSIM 0.7423, NMSE 0.01573 and relative measured error 0.14651. These are validation metrics. The notebook trains from scratch unless a compatible V2 checkpoint is present. The evaluation below used the frozen epoch 46 model.
+
+## V2 retrospective evaluation
+
+Three slices per volume from 19 previously examined volumes were evaluated at each acceleration. The 513 method-level measurements used matched sampling masks. This is an exploratory evaluation on a reused split. It cannot establish independent generalization.
+
+| Acceleration | UAF PSNR (dB) | SSIM | NMSE | Relative measured error |
+|---|---:|---:|---:|---:|
+| 4× | 32.46 | 0.7809 | 0.01105 | 0.16577 |
+| 6× | 30.83 | 0.7443 | 0.01517 | 0.12141 |
+| 8× | 29.55 | 0.7199 | 0.01999 | 0.09048 |
+
+Mean image metrics improved over the adjoint and CG-SENSE at each rate, while measured error was higher. Predicted standard deviation correlated weakly with absolute error. See [baseline metrics](results/v2/summary.csv), [paired volume bootstrap](results/v2/paired.csv) and [CPU timing and uncertainty diagnostics](results/v2/diagnostics.csv).
+
+For the recorded experiment, place the matching best.pt and uaf_v2_resume.pt under outputs/v2, set KAGGLE_OWNER, and run python prepare_v2.py. Keep the generated .private/eval_v2 script private because it embeds weights. Run it on Kaggle CPU, download the outputs and kernel log to outputs/v2/evaluation, and place the training chart at outputs/v2/validation.png. Run python report_v2.py to validate the checkpoint digest, masks and records and generate nine image panels and an offline HTML report.
 
 ## V1 results
 
