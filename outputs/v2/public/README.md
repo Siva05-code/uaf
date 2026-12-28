@@ -15,3 +15,15 @@ Use [best.pt](../best.pt) for reconstruction. It contains the epoch 46 weights s
 [Aggregate scores and training history](../../../results/v2) · [Reproduction guide](../../../KAGGLE.md)
 
 Run `shasum -a 256 -c outputs/v2/public/SHA256SUMS` from the repository root to verify downloads. Reference scans and image galleries stay local. This research model is not for clinical use.
+
+## Run the selected model
+
+From the repository root, install the dependencies and verify the downloaded files. Replace `scan.h5` with an authorized, fully sampled multicoil knee volume containing complex `kspace` and a `reconstruction_rss` reference.
+
+```bash
+python -m pip install -r requirements.txt
+shasum -a 256 -c outputs/v2/public/SHA256SUMS
+python reconstruct.py scan.h5 outputs/v2/best.pt --R 4 --offset 0 --out prediction
+```
+
+The command reconstructs the center slice and writes `prediction/reconstruction.png` and `prediction/reconstruction.npz`. Use `--R 6` or `--R 8` with a different output directory to retain each result. The portable epoch 50 checkpoint is for restoring training state. Use the epoch 46 checkpoint to reproduce the reported model predictions.
