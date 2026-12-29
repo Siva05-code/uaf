@@ -2,7 +2,22 @@
 
 Start with the [fastMRI Knee Multicoil dataset on Kaggle](https://www.kaggle.com/datasets/arafatshovon/fastmri-knee-multicoil/data) and the [fastMRI project](https://fastmri.med.nyu.edu/). Follow the dataset provider's access and usage terms. The repository contains no patient scans. Use a private notebook for training and evaluation.
 
-## Experiment links
+## Current V6 workflow
+
+Use [V6 training](https://www.kaggle.com/code/sivakarthick0801/uaf-v6-five-slice/output?scriptVersionId=390068889), [held-out evaluation](https://www.kaggle.com/code/sivakarthick0801/uaf-v6-held-out/output?scriptVersionId=390080555) and the [V5 benchmark](https://www.kaggle.com/code/sivakarthick0801/uaf-v5-benchmark) as run references. These notebooks may require account access. Evaluation also uses the [additional multicoil collection](https://www.kaggle.com/datasets/arafatshovon/knee-multicoil-val).
+
+Run from the repository root. Each command builds a local script and metadata under .private/ in the selected mode folder. Building does not submit a job.
+
+```sh
+python -m kaggle_jobs.build_v6 v6
+python -m kaggle_jobs.build_v6 external6
+```
+
+Edit the generated kernel-metadata.json to use your account and authorized private inputs. Attach the [V4 pilot](outputs/v4/pilot_resume.pt) and [V5 weights](outputs/v5/v5_best.pt). For external6 also attach [V6 weights](outputs/v6/v6_best.pt). The V2 weights are embedded during assembly. Inspect the dataset and kernel sources before running job.py on a Kaggle GPU.
+
+The separate command `python -m kaggle_jobs.build_v6 bench6` requires the original private outputs/v2/evaluation/volumes.json to verify file separation and internet access on Kaggle for VarNet. [The coded results](results/README.md) can be analyzed without those inputs.
+
+## Earlier experiment links
 
 The owner's Kaggle notebooks require permission. All V2 source needed for a new run is in this repository. The private output notebook embeds recovered weights, so keep it private.
 
@@ -28,7 +43,7 @@ Use Python 3.11 with the dependencies in [requirements.txt](requirements.txt). F
 
 ```bash
 export KAGGLE_OWNER=your_kaggle_username
-python build_kaggle.py
+python -m kaggle_jobs.build_kaggle
 mkdir -p outputs/v2/evaluation
 # After downloading the training files into outputs/v2
 python prepare_v2.py
@@ -36,7 +51,7 @@ kaggle kernels push -p .private/eval_v2
 kaggle kernels status "$KAGGLE_OWNER/uaf-v2-final-evaluation"
 # After Kaggle reports COMPLETE
 kaggle kernels output "$KAGGLE_OWNER/uaf-v2-final-evaluation" -p outputs/v2/evaluation
-python report_v2.py
+python -m reporting.report_v2
 ```
 
 Open outputs/v2/Final_Evaluation.html locally. The report contains private MRI images. The per-volume metrics, diagnostics, bootstrap intervals and nine panels are in outputs/v2/evaluation. The repository includes only [aggregate results](results/v2).

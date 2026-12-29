@@ -8,6 +8,7 @@ files=['README.md','KAGGLE.md','paper.md','docs/index.html','docs/paper.html','r
        'outputs/v3/validation_summary.csv','UAF_V2.ipynb']
 files += [str(p) for p in Path('.').glob('*.py') if p.name not in ('prepare_v2.py','test_resume.py')]
 files += [str(p) for p in Path('results').glob('*/*') if p.suffix in ('.csv','.png','.json','.md')]
+files += [str(p) for d in ('reporting','kaggle_jobs') for p in Path(d).glob('*.py')]
 files=sorted(set(files))
 s=Path('docs/index.html').read_text()
 assert '<main>' in s and 'V6 flip average' in s and '<<article' not in s
