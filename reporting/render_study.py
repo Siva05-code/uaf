@@ -82,6 +82,8 @@ th{background:#e9f3f1}img{width:100%;height:auto}p:has(img){break-inside:avoid;f
 table{font-size:9pt;break-inside:avoid}a{color:inherit}p{orphans:3;widows:3}}
 </style><header>UAF-NET &nbsp; / &nbsp; RESEARCH DRAFT</header><main>"""+html+"</main></html>")
 if __name__=="__main__":
+    from reporting.architecture import draw
+    draw()
     paired()
     curves()
     render()

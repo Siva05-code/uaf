@@ -11,3 +11,9 @@ We ran reconstruct_v6.py on CPU using one fully sampled fastMRI knee volume with
 | reconstruction (V6 flip average) | 36.0025 | 0.85027 | 0.010816 |
 
 Each output was reopened and verified to have shape 36 × 320 × 320, finite values and nonzero spatial variance on every slice. Metrics recomputed from on-disk predictions and the original reference agreed with the saved values within a relative tolerance of 0.00001. The raw file and predictions remain private. The synthetic round trip in tests/test_reconstruction.py runs without access to the dataset.
+
+## Repository cleanup verification
+
+We compared clean exports of commits `4879bfc` and `e5998d2`. The network definitions, training and inference code, checkpoint paths and all 44 checkpoint files were unchanged. Each export passed the SHA-256 manifest check.
+
+For a separate CPU regression check we generated the same synthetic five-slice, four-coil 64 × 64 input with PyTorch seed 42 and used sampling seed 934000. Every output array and its metric attributes matched exactly across both commits, including the four-way V6 average in `reconstruction`. The real scan above was evaluated separately. We did not repeat that full scan for the cleanup comparison.

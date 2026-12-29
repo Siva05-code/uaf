@@ -1,17 +1,26 @@
-# Frequency-guided and uncertainty-gated reconstruction of multicoil knee MRI
+# UAF-Net V6 for multicoil knee MRI reconstruction with five-slice attention
 
 ## Abstract
 
-We investigated how learned image corrections affect reference-image fidelity and consistency with acquired samples in accelerated knee MRI. UAF-Net alternates four learned corrections with approximate conjugate-gradient updates. We trained on 156 volumes and selected a checkpoint on 19 validation volumes. On a previously examined set of 19 additional volumes, mean peak signal-to-noise ratio (PSNR) exceeded the adjoint reconstruction by 4.35, 3.64 and 2.79 dB at nominal accelerations of 4×, 6× and 8×. The learned reconstruction also had larger measured k-space residuals than either classical comparator. At a matched budget of 9,984 training updates, removing frequency guidance decreased validation PSNR by 0.440 dB. Removing the uncertainty branch decreased PSNR by 0.153 dB but increased SSIM by 0.0059. In a separate validation experiment, two epochs of refinement reduced the residual by 2.46% while reducing PSNR by 0.059 dB. On all 656 slices of the 19 validation volumes at 4×, a guided refiner improved volume PSNR from 35.56 to 36.99 dB. A matched control without the additional guidance achieved 37.05 dB. Adding adjacent-slice magnitude refinement to the control yielded 38.31 dB and 0.9118 SSIM. V6 reached 38.36 dB with five slices and 38.40 dB with flip averaging. These validation scores include checkpoint selection on the same volumes.
-
-
-On 19 additional volumes at 4×, mean volume PSNR was 38.780 dB for V5, 38.835 dB for single-pass V6 and 38.894 dB for V6 with flip averaging. Pretrained VarNet achieved 40.316 dB on the same masks, exceeding flip-averaged V6 by 1.422 dB.
+We developed UAF-Net V6 for retrospective 4× reconstruction of multicoil knee MRI. A frozen physics-based network and a coil-sensitivity refiner produce features for a five-slice attention model. We trained on 156 volumes and selected epoch 12 on 19 validation volumes. The final estimator averages four aligned magnitude predictions. On 19 held-out volumes comprising 711 slices, it achieved 38.894 dB mean volume PSNR, 0.9284 SSIM and 0.00566 NMSE. Its paired gain over the three-slice V5 baseline was 0.114 dB (95% bootstrap interval 0.087–0.141). Pretrained VarNet reached 40.316 dB on the same masks. Flip dispersion provided poor coverage of reference intensities. Our results support a modest improvement in magnitude fidelity over V5. Measurement consistency after the final magnitude correction remains unverified.
 
 ## Motivation
 
-The [fastMRI benchmark](https://arxiv.org/abs/1811.08839) provides raw multicoil measurements for retrospective acceleration studies. [MoDL](https://arxiv.org/abs/1712.02862) incorporates an iterative solver into a learned reconstruction, and [end-to-end variational networks](https://arxiv.org/abs/2004.06688) learn sensitivity estimation and iterative updates. We study a compact model with fixed calibration-derived sensitivities. Our question is whether gains against a magnitude reference coincide with closer agreement with complex multicoil observations.
+The [fastMRI benchmark](https://arxiv.org/abs/1811.08839) provides raw multicoil measurements for retrospective acceleration studies. [MoDL](https://arxiv.org/abs/1712.02862) incorporates an iterative solver into a learned reconstruction, and [end-to-end variational networks](https://arxiv.org/abs/2004.06688) learn sensitivity estimation and iterative updates. We study whether five-slice refinement improves magnitude fidelity over a three-slice baseline. The initial reconstruction uses calibration-derived sensitivities, which the subsequent refiner updates. Our question is whether gains against a magnitude reference coincide with closer agreement with complex multicoil observations.
 
 ## Methods
+
+### Final reconstruction at 4×
+
+![UAF-Net V6 inference path](results/v6/architecture.png)
+
+The final model combines the frozen V2 backbone, the frozen V4 control and the V6 magnitude estimator. V1 established the initial implementation. V3 was a separate refinement experiment. V5 supplied the initial weights for the trainable V6 core and serves as a separate comparator. The V6 forward pass uses the five-slice feature stack directly.
+
+Each slice contributes five channels formed from the V4 and V2 magnitudes, undersampled root-sum-of-squares magnitude, adjoint magnitude and backprojected residual magnitude. At volume boundaries we repeat the nearest slice. The model subtracts the center features from each of the five slices and applies a softmax across the five slice scores at each pixel. A convolution maps the weighted differences from 25 channels to 15. We add these to the central three slices’ features before applying the V5-initialized core.
+
+We evaluate the V6 head on the original features and on horizontal, vertical and combined flips. We invert each transformation and average the aligned predictions. This final magnitude image receives no further complex data-consistency update. The 6× and 8× experiments below concern earlier models. Only the 4× experiment evaluates V6.
+
+### Data and V2 backbone
 
 We used the [Kaggle fastMRI knee multicoil collection](https://www.kaggle.com/datasets/arafatshovon/fastmri-knee-multicoil/data). We split by volume before sampling slices. Each mask retained a central calibration region spanning approximately 8% of columns. We sampled additional columns without replacement with exponentially decreasing probability away from the center. We normalized measurements and the root-sum-of-squares reference by the peak undersampled root-sum-of-squares magnitude. Coil maps came from normalized low-resolution calibration images.
 
@@ -182,10 +191,7 @@ A better magnitude estimate can coincide with a larger complex measurement resid
 
 ## Conclusion
 
-On this subset, UAF-Net improved retrospective magnitude fidelity over classical reconstructions at all three accelerations. The reduced models suggest a benefit from frequency guidance in this training regime. The uncertainty branch had mixed effects across metrics and weak spatial error correlation. The matched control slightly outperformed guided refinement at 4×. V5 improved over the control by 1.25 dB on average, but the contribution of adjacent slices remains to be isolated from extra model capacity and training. The residual and uncertainty results warrant caution when interpreting image quality as evidence of reliable measurement recovery.
-
-
-The best V6 mean on the additional cohort was 38.894 dB at 4×.
+At 4×, single-pass V6 improved mean volume PSNR by 0.055 dB over V5. Four-way averaging added 0.059 dB. The final estimate exceeded V5 on 18 of 19 held-out volumes and remained 1.422 dB below pretrained VarNet on average. Changes in training, loss and slice context limit attribution of the gain to attention alone. The magnitude results do not establish calibrated uncertainty or improved agreement with acquired measurements.
 
 ## Reproducibility
 

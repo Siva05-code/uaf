@@ -1,6 +1,10 @@
 # UAF-Net · Multicoil knee MRI reconstruction
 
-UAF-Net reconstructs retrospectively undersampled knee MRI from complex multicoil k-space. The current pipeline runs V2 physics-based reconstruction, V4 refinement and a five-slice V6 model initialized from V5. It supports fully sampled fastMRI research files at simulated 4× acceleration.
+**UAF-Net V6 is the final model for this study.** The selected epoch-12 checkpoint reconstructs five-slice neighborhoods at retrospective 4× acceleration. The final HDF5 dataset, `reconstruction`, averages four aligned V6 predictions. The `v6` dataset contains the single-pass comparison.
+
+![V6 reconstruction from multicoil measurements to the final magnitude image](results/v6/architecture.png)
+
+V5 initialized the V6 core during training. The inference script also runs V5 separately to save a baseline. [Cleanup verification](results/v6/inference_test.md) covers the model code, checkpoint checksums and HDF5 outputs.
 
 | Task | Start here |
 |---|---|

@@ -84,18 +84,6 @@ We chose 19 volumes from the [additional multicoil knee collection](https://www.
     (out/'heldout.md').write_text(text)
     p=Path('paper.md')
     s=p.read_text()
-    scores={r['method']:float(r['PSNR']) for r in result}
-    summary=(f"On 19 additional volumes at 4×, mean volume PSNR was {scores['V5']:.3f} dB for V5, "
-             f"{scores['V6']:.3f} dB for single-pass V6 and {scores['V6_flip']:.3f} dB for V6 with flip averaging.")
-    conclusion=f"The best V6 mean on the additional cohort was {max(scores['V6'],scores['V6_flip']):.3f} dB at 4×."
-    if 'VarNet' in scores:
-        extra=f"Pretrained VarNet achieved {scores['VarNet']:.3f} dB on the same masks, exceeding flip-averaged V6 by {scores['VarNet']-scores['V6_flip']:.3f} dB."
-        if extra not in s:
-            s=s.replace(summary,summary+' '+extra)
-            if summary not in s:summary+=' '+extra
-    for marker,line in [('## Motivation',summary),('## Reproducibility',conclusion)]:
-        if line not in s:
-            s=s.replace(marker,'\n'+line+'\n\n'+marker)
     left,right=s.split('## Discussion and limitations',1)
     p.write_text(left.split('## Held-out evaluation')[0]+text+'\n## Discussion and limitations'+right)
 if (out/'heldout_summary.csv').exists():report()
