@@ -5,7 +5,7 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from analyze_v6 import read,score,main,out
+from analysis.analyze_v6 import read,score,main,out
 
 main()
 rows=read(out/'v6_validation.csv')

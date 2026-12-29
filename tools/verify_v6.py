@@ -3,7 +3,7 @@ from pathlib import Path
 import csv,shutil
 import torch
 from v6 import V6
-from analyze_v6 import read,score,main
+from analysis.analyze_v6 import read,score,main
 
 def verify_saved(p):
     def load(q):

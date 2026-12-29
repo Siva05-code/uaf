@@ -61,7 +61,7 @@ Use a Python 3.11 environment with the dependencies below. The synthetic test ex
 
 ```bash
 python -m pip install -r requirements.txt
-python test_resume.py
+python -m tests.test_resume
 ```
 
 For a fully sampled multicoil HDF5 file with a matching reconstruction_rss target and your own trained checkpoint, run the following command.
@@ -79,10 +79,10 @@ This saves a reconstruction PNG and an NPZ with prediction, target and predicted
 | [uaf.py](../uaf.py) | Multicoil operators, masks, image metrics and model |
 | [train_v2.py](../train_v2.py) | Restartable trainer and validation |
 | [build_kaggle.py](../kaggle_jobs/build_kaggle.py) | Generate the notebook and private CLI payload with KAGGLE_OWNER set |
-| [prepare_v2.py](../prepare_v2.py) | Checkpoint verification and private evaluation script generator |
+| [prepare_v2.py](../tools/prepare_v2.py) | Checkpoint verification and private evaluation script generator |
 | [report_v2.py](../reporting/report_v2.py) | Volume metrics, uncertainty analysis and reconstruction gallery |
 | [reconstruct.py](../reconstruct.py) | Single-slice reconstruction |
-| [test_resume.py](../test_resume.py) | Synthetic interruption and recovery test |
+| [test_resume.py](../tests/test_resume.py) | Synthetic interruption and recovery test |
 | [results/v2](../results/v2) | V2 training curves, evaluation and uncertainty metrics |
 | [reproducibility/v1](../reproducibility/v1) | Earlier training, evaluation and reporting code |
 | [results/v1](../results/v1) | Aggregate metrics and training records |

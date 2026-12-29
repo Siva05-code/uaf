@@ -6,7 +6,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from analyze_v6 import read,write,main,out,score
+from analysis.analyze_v6 import read,write,main,out,score
 
 bench=Path('.private/bench6-output')
 ext=Path('.private/external6-output')

@@ -46,7 +46,7 @@ export KAGGLE_OWNER=your_kaggle_username
 python -m kaggle_jobs.build_kaggle
 mkdir -p outputs/v2/evaluation
 # After downloading the training files into outputs/v2
-python prepare_v2.py
+python -m tools.prepare_v2
 kaggle kernels push -p .private/eval_v2
 kaggle kernels status "$KAGGLE_OWNER/uaf-v2-final-evaluation"
 # After Kaggle reports COMPLETE

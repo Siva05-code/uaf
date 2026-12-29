@@ -10,7 +10,7 @@ Use outputs/v2/best.pt for the primary reconstruction model. Follow KAGGLE.md to
 
 Install requirements.txt, matplotlib and Markdown in Python. The jobs directory contains the standalone scripts used for the ablations. Run each separately in a fresh Kaggle GPU session with the fastMRI knee multicoil dataset attached. Leave prior checkpoints detached to start from scratch. Each job stops after the first 16 epochs of the 50-epoch cosine schedule. The resume state retains complete=false to allow continuation of that schedule. No continuation is needed to reproduce the comparison.
 
-The local verification script expects original private checkpoints with full manifests. Those manifests are excluded here. Resume files contain a digest checked by the trainer. Run python paired_baselines.py and python -m reporting.render_study from the archive root to regenerate the figures and HTML using the included aggregate histories and coded volume metrics. Run shasum -a 256 -c SHA256SUMS to check listed artifacts.
+The local verification script expects original private checkpoints with full manifests. Those manifests are excluded here. Resume files contain a digest checked by the trainer. Run python -m analysis.paired_baselines and python -m reporting.render_study from the archive root to regenerate the figures and HTML using the included aggregate histories and coded volume metrics. Run shasum -a 256 -c SHA256SUMS to check listed artifacts.
 
 ## Interpretation
 

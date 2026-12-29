@@ -24,7 +24,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 shasum -a 256 -c MODEL_SHA256SUMS
-python test_reconstruction.py
+python -m tests.test_reconstruction
 python reconstruct_v6.py /path/to/volume.h5 prediction.h5 --seed 934000
 ```
 

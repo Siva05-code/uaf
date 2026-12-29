@@ -10,4 +10,4 @@ We ran reconstruct_v6.py on CPU using one fully sampled fastMRI knee volume with
 | v6 | 35.9786 | 0.84988 | 0.010876 |
 | reconstruction (V6 flip average) | 36.0025 | 0.85027 | 0.010816 |
 
-Each output was reopened and verified to have shape 36 × 320 × 320, finite values and nonzero spatial variance on every slice. Metrics recomputed from on-disk predictions and the original reference agreed with the saved values within a relative tolerance of 0.00001. The raw file and predictions remain private. The synthetic round trip in test_reconstruction.py runs without access to the dataset.
+Each output was reopened and verified to have shape 36 × 320 × 320, finite values and nonzero spatial variance on every slice. Metrics recomputed from on-disk predictions and the original reference agreed with the saved values within a relative tolerance of 0.00001. The raw file and predictions remain private. The synthetic round trip in tests/test_reconstruction.py runs without access to the dataset.

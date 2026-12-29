@@ -6,7 +6,7 @@ Open docs/index.html from the archive root for the interactive comparison and do
 
 Install requirements.txt plus matplotlib and Markdown. Build the private Kaggle scripts with python -m kaggle_jobs.build_v4 volumes, python -m kaggle_jobs.build_v4 pilot and python -m kaggle_jobs.build_v4 validate. Each command writes job.py and submission metadata to a separate folder in .private. Set the Kaggle account in the metadata to your own before submitting. Run the pilot before validation and point the validation kernel source at the completed pilot. Attach the fastMRI multicoil knee dataset linked in KAGGLE.md. Training starts from outputs/v2/best.pt. Both refiners take frozen V2 predictions as input.
 
-Store each downloaded job output under .private/volumes-output, .private/pilot-output and .private/validate-output, respectively. Run python analyze_v4.py to check the volume records and calculate paired intervals. With the included aggregate results, run python -m reporting.report_v4 and python -m reporting.render_study to regenerate the dashboard and manuscript figures.
+Store each downloaded job output under .private/volumes-output, .private/pilot-output and .private/validate-output, respectively. Run python -m analysis.analyze_v4 to check the volume records and calculate paired intervals. With the included aggregate results, run python -m reporting.report_v4 and python -m reporting.render_study to regenerate the dashboard and manuscript figures.
 
 ## Reading the results
 
