@@ -110,7 +110,7 @@ def crop(x, t):
     return x[..., i : i + h, j : j + w]
 
 
-def sample(path, seed, R=4, snr=None, offset=0):
+def sample(path, seed, R=4, snr=None, offset=0, *, details=False):
     with h5py.File(path) as f:
         k = f["kspace"]
         assert k.ndim == 4 and k.shape[1] > 1 and k.dtype.kind == "c"
@@ -145,7 +145,8 @@ def sample(path, seed, R=4, snr=None, offset=0):
     low = transform(y * torch.tensor(acs, device=device), True)
     s = low / low.norm(dim=0).clamp_min(1e-8)
     A, AH = operators(s, m)
-    return A, AH, y, AH(y), t / scale, m
+    data = A, AH, y, AH(y), t / scale, m
+    return (data, scale, s) if details else data
 
 
 def metrics(x, data):
