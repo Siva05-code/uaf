@@ -1,10 +1,8 @@
 # UAF-Net · Multicoil knee MRI reconstruction
 
-**UAF-Net V6 is the final model for this study.** The selected epoch-12 checkpoint reconstructs five-slice neighborhoods at retrospective 4× acceleration. The final HDF5 dataset, `reconstruction`, averages four aligned V6 predictions. The `v6` dataset contains the single-pass comparison.
+**UAF-Net V6 is the final model for this study.** One [PyTorch module](uaf_net.py) loads one [inference checkpoint](outputs/final/uaf_net_final.pt) for retrospective 4× reconstruction. It combines the physics-based backbone, coil sensitivity refinement and five-slice attention. The model was trained in stages. Four-way averaging reuses the same weights.
 
-![V6 reconstruction from multicoil measurements to the final magnitude image](results/v6/architecture.png)
-
-V5 initialized the V6 core during training. The inference script also runs V5 separately to save a baseline. [Cleanup verification](results/v6/inference_test.md) covers the model code, checkpoint checksums and HDF5 outputs.
+![Unified inference path](results/v6/architecture.png)
 
 | Task | Start here |
 |---|---|
@@ -19,7 +17,7 @@ Download the HTML reports and open them locally. This research prototype has no 
 
 ## Restore the models and reconstruct an HDF5 volume
 
-Clone this repository with Git. All 44 checkpoint files are ordinary Git objects. [MODEL_INDEX.csv](MODEL_INDEX.csv) maps original copies to their backup locations. Identical files share a backup. Portable training states use a split digest in place of private scan filenames. Use the selected weights in outputs/v2, outputs/v4, outputs/v5 and outputs/v6 for inference. The archive_models directory contains historical experiments and interrupted runs.
+Use [inference.py](inference.py) for the final estimate. The 44 historical checkpoints remain available for comparisons and training recovery. No historical checkpoint is read by the unified inference command.
 
 From the repository root, with Python 3.11, run
 
@@ -27,15 +25,22 @@ From the repository root, with Python 3.11, run
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-shasum -a 256 -c MODEL_SHA256SUMS
-python -m tests.test_reconstruction
-python reconstruct_v6.py /path/to/volume.h5 prediction.h5 --seed 934000
+shasum -a 256 -c outputs/final/SHA256SUMS
+python inference.py /path/to/volume.h5 prediction.h5 --seed 934000
 ```
 
-The first test generates synthetic multicoil data and verifies a complete HDF5 round trip. For real data use a fully sampled fastMRI knee file containing complex `kspace` with dimensions (slices, coils, height, width) and `reconstruction_rss` with dimensions (slices, cropped height, cropped width). The program retrospectively masks at 4×. The RSS reference supplies crop dimensions, consistency checks and scores. Already masked acquisitions are unsupported.
+For real data use a fully sampled fastMRI knee file containing complex `kspace` with dimensions (slices, coils, height, width) and `reconstruction_rss` with dimensions (slices, cropped height, cropped width). The program retrospectively masks at 4×. The RSS reference supplies crop dimensions, consistency checks and scores. Already masked acquisitions are unsupported.
 
-The output must be a new file. Read `reconstruction` for the four-orientation V6 average or `v2`, `v4`, `v5`, `v6` for the respective stages in original magnitude units. Each dataset has PSNR, SSIM, NMSE and slice_PSNR attributes. Keep predictions private. This is research software.
+Use a new output path. Read the `reconstruction` dataset in original magnitude units. Its attributes include PSNR, SSIM, NMSE and slice_PSNR. Use `--single` for one orientation. The original [comparison program](reconstruct_v6.py) saves all five outputs separately. Run `python -m tests.test_unified` with the historical checkpoints to check both modes against it.
 
+```python
+from uaf_net import UAFNet
+
+model = UAFNet.load()
+image = model("volume.h5")  # CPU tensor, shape (slices, height, width)
+```
+
+Keep predictions private. The model has no clinical validation.
 
 ## V6 full-volume results
 

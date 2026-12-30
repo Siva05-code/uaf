@@ -14,7 +14,7 @@ The [fastMRI benchmark](https://arxiv.org/abs/1811.08839) provides raw multicoil
 
 ![UAF-Net V6 inference path](results/v6/architecture.png)
 
-The final model combines the frozen V2 backbone, the frozen V4 control and the V6 magnitude estimator. V1 established the initial implementation. V3 was a separate refinement experiment. V5 supplied the initial weights for the trainable V6 core and serves as a separate comparator. The V6 forward pass uses the five-slice feature stack directly.
+We trained UAF-Net in stages and assembled the selected weights into a single inference model. One checkpoint contains the physics-based backbone, sensitivity refiner and five-slice magnitude estimator. The first two stages remained frozen during training of the final head. The three-slice V5 model initialized the core of this head. Its predictions are needed only for the baseline comparison.
 
 Each slice contributes five channels formed from the V4 and V2 magnitudes, undersampled root-sum-of-squares magnitude, adjoint magnitude and backprojected residual magnitude. At volume boundaries we repeat the nearest slice. The model subtracts the center features from each of the five slices and applies a softmax across the five slice scores at each pixel. A convolution maps the weighted differences from 25 channels to 15. We add these to the central three slices’ features before applying the V5-initialized core.
 

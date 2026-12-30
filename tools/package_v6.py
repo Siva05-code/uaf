@@ -2,7 +2,7 @@
 from pathlib import Path
 import hashlib,zipfile,io,re,subprocess
 files=['README.md','KAGGLE.md','paper.md','docs/index.html','docs/paper.html','requirements.txt',
-       'outputs/v2/best.pt','outputs/v4/control_epoch12.pt','outputs/v5/v5_best.pt',
+       'outputs/final/uaf_net_final.pt','outputs/final/SHA256SUMS','outputs/v2/best.pt','outputs/v4/control_epoch12.pt','outputs/v5/v5_best.pt',
        'outputs/v6/v6_best.pt','outputs/v6/v6_resume.pt',
        'outputs/v2/public/volume_metrics.csv','outputs/v2/public/test.csv','outputs/v3/paired.csv',
        'outputs/v3/validation_summary.csv','UAF_V2.ipynb']

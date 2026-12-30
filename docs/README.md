@@ -2,7 +2,11 @@
 
 Run commands from the repository root after [installing dependencies](../README.md). Python modules at the root are shared by the local CLI and Kaggle job builders.
 
-## Follow a reconstruction
+## Unified inference
+
+[The CLI](../inference.py) calls [UAFNet.load()](../uaf_net.py) once and runs the frozen estimator on an HDF5 path. The default orientation average and optional single pass share weights. The RSS channel is excluded from the head inputs. See [the checkpoint guide](../outputs/README.md) for export instructions.
+
+## Follow a comparison run
 
 1. [reconstruct_v6.py](../reconstruct_v6.py) loads the four selected checkpoints and creates a new HDF5 output.
 2. [uaf.py](../uaf.py) samples k-space, estimates sensitivities and runs the unrolled network. [v4.py](../v4.py) refines the complex estimate.
@@ -21,6 +25,7 @@ Run commands from the repository root after [installing dependencies](../README.
 The [tests](../tests/) use synthetic data. The V5 and V6 tests exercise generated Kaggle scripts, so build those scripts first. The builders write under `.private/` without submitting a job.
 
 ```sh
+python -m tests.test_unified
 python -m tests.test_reconstruction
 python -m tests.test_resume
 python -m kaggle_jobs.build_v5

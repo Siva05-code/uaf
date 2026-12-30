@@ -17,3 +17,9 @@ Each output was reopened and verified to have shape 36 × 320 × 320, finite val
 We compared clean exports of commits `4879bfc` and `e5998d2`. The network definitions, training and inference code, checkpoint paths and all 44 checkpoint files were unchanged. Each export passed the SHA-256 manifest check.
 
 For a separate CPU regression check we generated the same synthetic five-slice, four-coil 64 × 64 input with PyTorch seed 42 and used sampling seed 934000. Every output array and its metric attributes matched exactly across both commits, including the four-way V6 average in `reconstruction`. The real scan above was evaluated separately. We did not repeat that full scan for the cleanup comparison.
+
+## Unified checkpoint verification
+
+The unified model combines 3,962,202 parameters. Export verified all tensors against the stage checkpoints. On the real 36-slice volume described above, the unified four-orientation output matched the saved research reconstruction pixel for pixel (maximum absolute difference 0). All four metric attributes matched exactly. This checks one volume and does not constitute a new cohort evaluation.
+
+On the five-slice synthetic input, both unified modes matched their original counterparts exactly with two CPU threads. The isolated inference ZIP loaded only the unified checkpoint. Its maximum absolute pixel difference compared with the two-thread reference was zero at two threads and 9.54 × 10⁻⁷ at four threads. Match thread counts when testing exact reproducibility.
