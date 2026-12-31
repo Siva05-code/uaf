@@ -5,7 +5,7 @@ import h5py
 import numpy as np
 import torch
 
-from train_v2 import CHECKPOINT, CONFIG, train
+from train_backbone import CHECKPOINT, CONFIG, train
 from uaf import verify
 
 torch.set_num_threads(2)

@@ -4,9 +4,9 @@ import json,hashlib,base64
 folder=Path('.private/v5')
 folder.mkdir(exist_ok=True,parents=True)
 source=''
-for name in ['uaf','volume_eval','v4','v5','train_v5']:
+for name in ['uaf','volume_eval','sensitivity_refiner','three_slice_baseline','train_baseline']:
     source+='\n'.join(line for line in Path(name+'.py').read_text().splitlines()
-                       if not line.startswith(('from uaf import','from v4 import','from v5 import','from volume_eval import')))+'\n'
+                       if not line.startswith(('from uaf import','from sensitivity_refiner import','from three_slice_baseline import','from volume_eval import')))+'\n'
 b=Path('outputs/v2/best.pt').read_bytes()
 source+=f"""
 import base64,gc

@@ -1,7 +1,7 @@
 """Five-slice, attention-weighted refinement initialized from V5."""
 import torch
 from torch import nn
-from v5 import V5
+from three_slice_baseline import V5
 
 
 class V6(nn.Module):

@@ -5,11 +5,11 @@ mode=sys.argv[1]
 folder=Path('.private')/mode
 folder.mkdir(parents=True,exist_ok=True)
 source=''
-names=['uaf','volume_eval','v4','v5','train_v5','v6','train_v6']
+names=['uaf','volume_eval','sensitivity_refiner','three_slice_baseline','train_baseline','five_slice_attention','train_attention']
 if mode=='external6':
-    names+=['evaluate_v6']
+    names+=['evaluate_attention']
 if mode=='bench6':
-    names+=['bench6']
+    names+=['benchmark_acceleration']
 for name in names:
     source+='\n'.join(l for l in Path(name+'.py').read_text().splitlines() if not l.startswith(tuple('from '+k+' import ' for k in names)))+'\n'
 b=Path('outputs/v2/best.pt').read_bytes()

@@ -4,7 +4,7 @@ import csv
 import shutil
 import numpy as np
 import torch
-from v5 import V5
+from three_slice_baseline import V5
 
 source=Path('.private/bharani5') if Path('.private/bharani5/v5_best.pt').exists() else Path('.private/v5-output')
 dest=Path('results/v5')
@@ -80,7 +80,7 @@ Training sampled a contiguous slab of up to 18 slices in each of 156 volumes, us
 The mean V5 minus V4 control PSNR difference was {diff['change']:+.3f} dB (paired bootstrap 95% interval {diff['lower']:+.3f} to {diff['upper']:+.3f}). V5 improved PSNR in {diff['increased']} of 19 volumes. {int((a[:,0]>=40).sum())} volumes reached 40 dB. These intervals omit checkpoint-selection uncertainty. The results describe validation performance on this subset and cannot establish performance on the PromptMR benchmark.
 """
     (dest/'report.md').write_text(text)
-    p=Path('paper.md')
+    p=Path('experiment-history.md')
     s=p.read_text()
     left=s.split('## Discussion and limitations')[0].split('## V5 adjacent-slice')[0]
     left=left.split('## V5 adjacent-slice')[0]

@@ -6,7 +6,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from analysis.analyze_v6 import read,write,main,out,score
+from analysis.analyze_attention import read,write,main,out,score
 
 bench=Path('.private/bench6-output')
 ext=Path('.private/external6-output')
@@ -82,7 +82,7 @@ We chose 19 volumes from the [additional multicoil knee collection](https://www.
     corr=np.mean([float(r['corr']) for r in dispersion])
     text+=f'\nAcross held-out volumes, mean flip-dispersion correlation with absolute error was {corr:.3f}. The mean fraction of reference pixels within 1.96 standard deviations was {cov:.1%}. Flip dispersion is an exploratory diagnostic, not a calibrated error distribution.\n'
     (out/'heldout.md').write_text(text)
-    p=Path('paper.md')
+    p=Path('experiment-history.md')
     s=p.read_text()
     left,right=s.split('## Discussion and limitations',1)
     p.write_text(left.split('## Held-out evaluation')[0]+text+'\n## Discussion and limitations'+right)

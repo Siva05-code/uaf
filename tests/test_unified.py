@@ -6,7 +6,7 @@ import h5py
 import numpy as np
 import torch
 from inference import reconstruct
-from reconstruct_v6 import reconstruct as reference
+from compare_reconstructions import reconstruct as reference
 from uaf import transform
 from uaf_net import CHECKPOINT
 

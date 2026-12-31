@@ -3,9 +3,9 @@ import csv
 from pathlib import Path
 import torch
 import uaf
-from v4 import Refiner
-from v5 import V5, features
-from v6 import V6
+from sensitivity_refiner import Refiner
+from three_slice_baseline import V5, features
+from five_slice_attention import V6
 
 torch.set_num_threads(4)
 torch.manual_seed(42)

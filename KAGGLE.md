@@ -9,13 +9,13 @@ Use [V6 training](https://www.kaggle.com/code/sivakarthick0801/uaf-v6-five-slice
 Run from the repository root. Each command builds a local script and metadata under .private/ in the selected mode folder. Building does not submit a job.
 
 ```sh
-python -m kaggle_jobs.build_v6 v6
-python -m kaggle_jobs.build_v6 external6
+python -m kaggle_jobs.build_attention v6
+python -m kaggle_jobs.build_attention external6
 ```
 
 Edit the generated kernel-metadata.json to use your account and authorized private inputs. Attach the [V4 pilot](outputs/v4/pilot_resume.pt) and [V5 weights](outputs/v5/v5_best.pt). For external6 also attach [V6 weights](outputs/v6/v6_best.pt). The V2 weights are embedded during assembly. Inspect the dataset and kernel sources before running job.py on a Kaggle GPU.
 
-The separate command `python -m kaggle_jobs.build_v6 bench6` requires the original private outputs/v2/evaluation/volumes.json to verify file separation and internet access on Kaggle for VarNet. [The coded results](results/README.md) can be analyzed without those inputs.
+The separate command `python -m kaggle_jobs.build_attention bench6` requires the original private outputs/v2/evaluation/volumes.json to verify file separation and internet access on Kaggle for VarNet. [The coded results](results/README.md) can be analyzed without those inputs.
 
 ## Earlier experiment links
 
@@ -32,7 +32,7 @@ The owner's Kaggle notebooks require permission. All V2 source needed for a new 
 
 ## Reproduce V2
 
-1. Import [UAF_V2.ipynb](UAF_V2.ipynb), attach the dataset and enable a GPU. Run all cells. The included notebook is standalone. To change the model, edit [uaf.py](uaf.py) and [train_v2.py](train_v2.py), then rebuild the notebook with the commands below.
+1. Import [UAF_V2.ipynb](UAF_V2.ipynb), attach the dataset and enable a GPU. Run all cells. The included notebook is standalone. To change the model, edit [uaf.py](uaf.py) and [train_backbone.py](train_backbone.py), then rebuild the notebook with the commands below.
 2. Download the same run's **best.pt**, **uaf_v2_resume.pt** and **history.csv** into the local outputs/v2 directory. The repository includes the selected weights and a portable checkpoint with a split digest instead of filenames. To reproduce the recorded evaluation, skip training and use the checked-in files. If you have access to the verified outputs, you can use those instead of training. The recorded best.pt SHA-256 is `273c774575d0ad7f9e7e3c36f9a15e5ce95e5c2765d7c759fbd11f20234efe71`.
 3. Generate the private evaluation script. It embeds the selected checkpoint, checks the split against the saved manifest and verifies the checkpoint digest. A different dataset version, mounting path or file list can fail this check. Investigate mismatches before evaluating.
 4. Run the script in a private CPU notebook with the same dataset. Download the outputs including the log, then build the local report. The report expects the recorded split size of 19 reserved volumes.
@@ -46,12 +46,12 @@ export KAGGLE_OWNER=your_kaggle_username
 python -m kaggle_jobs.build_kaggle
 mkdir -p outputs/v2/evaluation
 # After downloading the training files into outputs/v2
-python -m tools.prepare_v2
+python -m tools.prepare_backbone
 kaggle kernels push -p .private/eval_v2
 kaggle kernels status "$KAGGLE_OWNER/uaf-v2-final-evaluation"
 # After Kaggle reports COMPLETE
 kaggle kernels output "$KAGGLE_OWNER/uaf-v2-final-evaluation" -p outputs/v2/evaluation
-python -m reporting.report_v2
+python -m reporting.report_backbone
 ```
 
 Open outputs/v2/Final_Evaluation.html locally. The report contains private MRI images. The per-volume metrics, diagnostics, bootstrap intervals and nine panels are in outputs/v2/evaluation. The repository includes only [aggregate results](results/v2).

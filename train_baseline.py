@@ -10,8 +10,8 @@ import numpy as np
 import torch
 import h5py
 from uaf import UAF, sample, split_files, verify, device
-from v4 import Refiner
-from v5 import V5, features, adjacent, v5_loss
+from sensitivity_refiner import Refiner
+from three_slice_baseline import V5, features, adjacent, v5_loss
 from volume_eval import volume_metrics
 
 

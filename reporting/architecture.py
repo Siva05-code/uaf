@@ -12,12 +12,12 @@ def draw():
     ax.set(xlim=(0, 10), ylim=(0, 6))
     ax.axis('off')
     navy, teal = '#18354b', '#00695e'
-    ax.text(.35, 5.54, 'UAF-Net V6', size=19, weight='bold', color=navy)
-    ax.text(9.65, 5.56, 'One checkpoint  /  4× multicoil knee MRI', ha='right', size=12, color=teal)
+    ax.text(.35, 5.54, 'UAF-Net', size=19, weight='bold', color=navy)
+    ax.text(9.65, 5.56, '4× multicoil knee MRI', ha='right', size=12, color=teal)
     rows = [
         ('Input', 'Masked multicoil k-space', 'Estimate coil sensitivities from central calibration lines.'),
         ('Backbone', 'Four unrolled stages', 'Frequency guidance, variance gating and conjugate-gradient updates'),
-        ('Refinement', 'Eight sensitivity refinement stages', 'Update coil maps and form five feature channels per slice.'),
+        ('Refinement', 'Coil sensitivity correction and eight updates', 'Update coil maps and form five feature channels per slice.'),
         ('Attention', 'Five-slice attention and fusion', 'Fuse five slices to predict the center slice in each orientation.'),
         ('Final output', 'Magnitude reconstruction', 'Undo the flips and average the four aligned predictions.'),
     ]
@@ -31,7 +31,7 @@ def draw():
         ax.text(2.48,y-.15,desc,va='center',size=9.6,color=navy)
         if i<4:
             ax.annotate('',(5,y-.66),(5,y-.38),arrowprops=dict(arrowstyle='-|>',color=color,lw=1.4))
-    fig.savefig(Path('results/v6/architecture.png'), dpi=180)
+    fig.savefig(Path('publication/figures/uaf-net-architecture.png'), dpi=180)
     plt.close(fig)
 
 

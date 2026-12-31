@@ -1,206 +1,217 @@
-# UAF-Net V6 for multicoil knee MRI reconstruction with five-slice attention
+# UAF-Net for Multicoil Knee MRI Reconstruction with Five-Slice Attention
 
 ## Abstract
 
-We developed UAF-Net V6 for retrospective 4× reconstruction of multicoil knee MRI. A frozen physics-based network and a coil-sensitivity refiner produce features for a five-slice attention model. We trained on 156 volumes and selected epoch 12 on 19 validation volumes. The final estimator averages four aligned magnitude predictions. On 19 held-out volumes comprising 711 slices, it achieved 38.894 dB mean volume PSNR, 0.9284 SSIM and 0.00566 NMSE. Its paired gain over the three-slice V5 baseline was 0.114 dB (95% bootstrap interval 0.087–0.141). Pretrained VarNet reached 40.316 dB on the same masks. Flip dispersion provided poor coverage of reference intensities. Our results support a modest improvement in magnitude fidelity over V5. Measurement consistency after the final magnitude correction remains unverified.
+Adjacent knee MRI slices share anatomical structure, but the value of wider context can be difficult to separate from the effect of averaging multiple predictions. We developed UAF-Net, an uncertainty-aware, frequency-adaptive unrolled network for multicoil reconstruction at retrospective 4× acceleration. It combines physics-based updates, coil sensitivity refinement and five-slice attention. We trained on 156 volumes, selected the checkpoint using 19 validation volumes and compared frozen models on 19 additional volumes containing 711 slices.
 
-## Motivation
+The three-slice baseline achieved a mean volume peak signal-to-noise ratio (PSNR) of 38.780 dB. Five-slice UAF-Net reached 38.835 dB in a single pass. Averaging four orientations raised PSNR to 38.894 dB, with structural similarity of 0.9284 and normalized mean squared error of 0.005662. The mean paired gain over the baseline was 0.114 dB (95% bootstrap interval 0.087 to 0.141). Pretrained VarNet reached 40.316 dB on the same masks. Orientation averaging accounted for about half the observed gain over the baseline. The remaining difference includes changes in training and loss as well as slice context.
 
-The [fastMRI benchmark](https://arxiv.org/abs/1811.08839) provides raw multicoil measurements for retrospective acceleration studies. [MoDL](https://arxiv.org/abs/1712.02862) incorporates an iterative solver into a learned reconstruction, and [end-to-end variational networks](https://arxiv.org/abs/2004.06688) learn sensitivity estimation and iterative updates. We study whether five-slice refinement improves magnitude fidelity over a three-slice baseline. The initial reconstruction uses calibration-derived sensitivities, which the subsequent refiner updates. Our question is whether gains against a magnitude reference coincide with closer agreement with complex multicoil observations.
+Keywords — Knee MRI, accelerated reconstruction, multicoil imaging, slice attention, test-time augmentation
 
-## Methods
+## 1. Introduction
 
-### Final reconstruction at 4×
+Undersampling reduces the number of phase-encoding lines available to reconstruct an image. Parallel imaging exploits coil sensitivity differences, while learned reconstruction methods also use structure learned from examples. The fastMRI collection provides multicoil measurements and reference images for examining these choices under controlled retrospective sampling [1].
 
-![UAF-Net V6 inference path](results/v6/architecture.png)
+A central slice presents a specific ambiguity. A weak edge may persist across adjacent slices, yet anatomy can also move or disappear through the stack. Treating every neighbor equally risks transferring an irrelevant boundary. We therefore use the center slice as the reference for learning spatially varying weights over neighboring features.
 
-We trained UAF-Net in stages and assembled the selected weights into a single inference model. One checkpoint contains the physics-based backbone, sensitivity refiner and five-slice magnitude estimator. The first two stages remained frozen during training of the final head. The three-slice V5 model initialized the core of this head. Its predictions are needed only for the baseline comparison.
+Our main question is how much the final estimator gains over an existing three-slice model. We compare both models on matched volumes, measure the additional gain from orientation averaging and examine whether disagreement between orientations identifies reconstruction errors.
 
-Each slice contributes five channels formed from the V4 and V2 magnitudes, undersampled root-sum-of-squares magnitude, adjoint magnitude and backprojected residual magnitude. At volume boundaries we repeat the nearest slice. The model subtracts the center features from each of the five slices and applies a softmax across the five slice scores at each pixel. A convolution maps the weighted differences from 25 channels to 15. We add these to the central three slices’ features before applying the V5-initialized core.
+The study extends our earlier single-coil diffusion and residual refinement work to multicoil knee measurements. Here we use a deterministic unrolled reconstruction and evaluate complete volumes. Differences in coil configuration, sampling and evaluation units preclude a direct numerical comparison with the earlier experiment.
 
-We evaluate the V6 head on the original features and on horizontal, vertical and combined flips. We invert each transformation and average the aligned predictions. This final magnitude image receives no further complex data-consistency update. The 6× and 8× experiments below concern earlier models. Only the 4× experiment evaluates V6.
+## 2. Related work
 
-### Data and V2 backbone
+### 2.1. Physics-based reconstruction
 
-We used the [Kaggle fastMRI knee multicoil collection](https://www.kaggle.com/datasets/arafatshovon/fastmri-knee-multicoil/data). We split by volume before sampling slices. Each mask retained a central calibration region spanning approximately 8% of columns. We sampled additional columns without replacement with exponentially decreasing probability away from the center. We normalized measurements and the root-sum-of-squares reference by the peak undersampled root-sum-of-squares magnitude. Coil maps came from normalized low-resolution calibration images.
+A multicoil acquisition provides several observations of the same object, each modulated by a different sensitivity field. An unrolled reconstruction uses these observations repeatedly during a fixed number of learned updates. In MoDL, a learned regularizer and a numerical solver alternate [2]. End-to-end VarNet learns sensitivity estimation as part of the reconstruction pipeline [3]. These choices influence where measurement information enters the network and which quantities can be evaluated after reconstruction.
 
-Let A denote coil multiplication followed by the centered Fourier transform and masking, and y the measured data. Reconstruction starts from the adjoint b = Aᴴy. Each block constructs a guide by weighting unmeasured Fourier coefficients of the current estimate and transforming them back to image space. Attention uses log magnitude, sampling status and three radial bands. A convolutional network processes real and imaginary channels of the estimate and guide. It predicts a complex correction and log variance s. The correction is multiplied by sigmoid(−s − 5.5). Given the resulting proposal z, one conjugate-gradient step approximates the solution of (AᴴA + μI)x = b + μz with a learned positive μ per block.
+### 2.2. Spatial attention and adjacent slices
 
-Each epoch used four central-region slices per training volume, with two at 4× and one each at 6× and 8×. AdamW used a learning rate of 0.0002, cosine decay toward 0.00001 and weight decay of 0.0001 over 50 epochs with 624 updates per epoch. The objective combined magnitude absolute error, normalized squared error, squared relative measurement residual and an auxiliary Gaussian variance loss with weights 1, 0.1, 0.25 and 0.003. The variance loss used detached squared errors. We selected epoch 46 by minimizing NMSE + 0.06(1 − SSIM) + 0.12 Eₖ on 95 validation slices, where Eₖ = ‖Ax − y‖₂ / ‖y‖₂. We computed PSNR and structural similarity (SSIM) per slice using the reference peak. Normalized mean squared error (NMSE) divides squared magnitude error summed over pixels by the squared reference norm. Validation used slice offsets −4, −2, 0, 2 and 4 from the midpoint, paired respectively with accelerations of 4×, 6×, 4×, 8× and 4×.
+HUMUS-Net integrates convolutional processing and transformer blocks at multiple spatial scales [4]. Through-plane context offers another source of information. TTMRI uses neighboring slices to transfer texture information into the target reconstruction [5]. The existence of these methods makes the distinction between attention within an image and weighting across slices important.
 
-## Retrospective evaluation
+Table 1. Comparison of reconstruction strategies. Only VarNet was run as an external learned comparator in this study.
 
-We evaluated offsets −3, 0 and 3 in each of 19 volumes with the same mask across methods for each slice and acceleration. The adjoint baseline used b directly. CG-SENSE used 12 conjugate-gradient iterations with a quadratic penalty of 0.01 and a zero prior. Both used the same estimated coil maps as UAF-Net. The table reports mean slice metrics. Each acceleration has 57 paired slices. The 513 method-level records represent repeated observations.
+| Method | Main operation | Role in this study |
+|---|---|---|
+| MoDL [2] | Learned regularization and a consistency solver | Model-based precedent |
+| VarNet [3] | Sensitivity estimation and cascaded updates | Pretrained comparator |
+| HUMUS-Net [4] | Multiscale convolution and self-attention | Spatial context |
+| TTMRI [5] | Texture transfer across slices | Through-plane context |
+| UAF-Net | Weighted differences across five slices | Proposed estimator |
 
-| Acceleration | Method | PSNR (dB) | SSIM | NMSE | Eₖ |
-|---|---|---:|---:|---:|---:|
-| 4 | adjoint | 28.11102 | 0.7316 | 0.03148 | 0.15944 |
-| 4 | CG-SENSE | 28.55316 | 0.60724 | 0.03653 | 0.13615 |
-| 4 | UAF | 32.46042 | 0.7809 | 0.01105 | 0.16577 |
-| 6 | adjoint | 27.19492 | 0.68979 | 0.03689 | 0.11636 |
-| 6 | CG-SENSE | 27.57465 | 0.57652 | 0.03915 | 0.09055 |
-| 6 | UAF | 30.83061 | 0.74429 | 0.01517 | 0.12141 |
-| 8 | adjoint | 26.7558 | 0.668 | 0.0399 | 0.08457 |
-| 8 | CG-SENSE | 27.09054 | 0.57712 | 0.03911 | 0.06032 |
-| 8 | UAF | 29.54794 | 0.7199 | 0.01999 | 0.09048 |
+### 2.3. Research question
 
-We averaged each method’s three slices within a volume before calculating paired differences. We resampled the 19 volume pairs with replacement 10,000 times at each rate and used the 2.5th and 97.5th percentiles of the mean differences. These exploratory intervals quantify variation across volumes in this split and omit variation across training seeds.
+We study the additional information available after a physics-based network has reconstructed each slice. Our head combines differences between the center and its neighbors in a shared feature space. The network learns how much each offset contributes at each pixel. At inference, the same head can process reflected versions of the features without repeating the multicoil reconstruction.
 
-UAF-Net yielded higher PSNR than both comparators in every volume at all three rates. Relative to CG-SENSE, the mean gains were 3.91 dB at 4× (95% interval 2.98–4.80), 3.26 dB at 6× (2.52–4.00) and 2.46 dB at 8× (2.01–2.94). CG-SENSE achieved a lower measured residual in every paired volume. The mean increase in Eₖ for UAF-Net was approximately 0.03 at each rate.
+We separate two comparisons. The first compares the three-slice and five-slice models after training. The second changes only the orientation averaging applied to a fixed checkpoint. This design isolates the effect of averaging but leaves several possible explanations for the difference between the trained models.
 
-![Paired image fidelity and measurement residual differences](results/ablation/paired.png)  
-*Figure 1. Each point is the mean UAF-Net score minus the indicated comparator. Bars show 95% paired bootstrap intervals. Positive values favor UAF-Net on the left and the comparator on the right.*
+## 3. Methodology
 
-The mean within-slice correlation of predicted standard deviation with absolute error was 0.057, 0.012 and −0.015 at 4×, 6× and 8×, respectively. Thus the internal variance estimates provided little information about where errors occurred.
+### 3.1. Forward model
 
-## Validation studies
+Let x denote the complex image and S(c) the sensitivity of coil c. The centered unitary Fourier transform F maps a coil image to k-space. A Cartesian mask M selects the sampled columns. For additive measurement error ε(c), the observation from each coil is
 
-We compared two reduced networks with the full model at the same training budget. The full model has 27,220 trainable parameters. Removing frequency guidance leaves 25,264 parameters. Removing the variance head, gate and auxiliary objective together leaves 26,352 parameters. All three runs used the same volume split, sample order, masks and initial segment of the original cosine schedule.
+y(c) = M F(S(c) x) + ε(c)   (1)
 
-We used the prespecified epoch-16 results for each model, irrespective of which epoch had the lowest validation score.
+Stacking the coil operators gives A. The adjoint reconstruction b = Aᴴy initializes the first learned stage. We estimate the initial sensitivity maps by normalizing low-resolution coil images formed from central calibration data.
 
-| Model at epoch 16 (9,984 updates) | PSNR (dB) | SSIM | NMSE | Eₖ |
-|---|---:|---:|---:|---:|
-| Full UAF-Net | 30.618 | 0.7306 | 0.01747 | 0.14550 |
-| Without frequency guidance | 30.178 | 0.7180 | 0.01964 | 0.14667 |
-| Without uncertainty branch | 30.465 | 0.7365 | 0.01836 | 0.14960 |
+### 3.2. System architecture
 
-Compared with the full model, the model without frequency guidance had 0.440 dB lower PSNR and 0.0126 lower SSIM. The model without the uncertainty branch had 0.153 dB lower PSNR and 0.0059 higher SSIM. These single-seed comparisons also change parameter counts and initialization. They cannot isolate the effect of the gate alone.
+UAF-Net is a single network trained in stages. A physics-constrained backbone reconstructs a complex image. A sensitivity refiner corrects the coil maps and updates that image. A five-slice attention head then estimates the center-slice magnitude. The first two modules run once per slice. All four orientations share the same head weights.
 
-![Validation trajectories of all three models](results/ablation/curves.png)  
-*Figure 2. Mean validation metrics on the same 95 slices at each epoch. These trajectories describe optimization on one split.*
+![UAF-Net architecture](publication/figures/uaf-net-architecture.png)
 
-### Exploratory refinement
+Fig. 1. UAF-Net inference at 4×. The frozen stages run once per slice. Four orientations pass through the same five-slice head. The three-slice baseline is evaluated separately.
 
-In a separate pilot we initialized from epoch 46, increased the residual weight to 0.55 and fine-tuned for 312 updates. A separate uncertainty estimator received detached reconstruction and residual features. Across the same 19 validation volumes, Eₖ fell from 0.14651 to 0.14291. PSNR fell from 31.034 to 30.975 dB. The paired volume bootstrap interval for the PSNR change was −0.088 to −0.033 dB. Mean correlation between estimated standard deviation and absolute error increased from 0.064 to 0.119 but remained weak. Additional training and the loss change are confounded.
+### 3.3. Physics-constrained updates
 
-## Full-volume validation at 4×
+Each backbone stage weights unmeasured frequencies in three radial bands. A convolutional block predicts a complex correction and log variance s. Multiplying the correction by sigmoid(−s − 5.5) attenuates updates where predicted variance is high. For the resulting proposal z and learned positive weight μ, one conjugate-gradient iteration approximates the solution of
 
-We tested whether a second learned reconstruction stage improved the frozen epoch-46 V2 prediction. We trained two refiners on the same 156 training volumes for 12 epochs with 156 updates per epoch. Both used a shared residual U-Net over eight stages, learned corrections to calibration-derived coil maps and three conjugate-gradient iterations per stage. The guided model added attention over unmeasured frequencies, a variance gate and an auxiliary variance loss. The control used the difference between the adjoint and current estimate as input instead. Both inherited the original V2 guidance. This comparison measures the combined effect of these refinement choices.
+(AᴴA + μI)x = b + μz   (2)
 
-We used AdamW with a learning rate of 0.00005 and weight decay of 0.0001. The loss combined magnitude absolute error, a local SSIM penalty and a relative measurement loss. At epoch 3, continuation required a PSNR improvement of at least 0.10 dB over V2, an SSIM decrease no greater than 0.002 and a relative residual increase no greater than 5%. This decision used offsets −3, 0 and 3 from the same 19 validation volumes. Both refiners reached the 12-epoch limit (1,872 updates each).
+The sensitivity refiner corrects and renormalizes the coil maps. Its eight stages use three solver iterations each and learn how much of the fitted update to retain.
 
-We applied one retrospective 4× mask per volume, restored the original intensity scale of each slice and evaluated all 656 slices. We computed PSNR from each volume’s reference maximum and voxelwise mean squared error. SSIM used the volume peak as the data range for each slice, with scores averaged within volume. NMSE used the total squared error divided by total squared reference magnitude per volume. Each volume contributed equally to the following means.
+### 3.4. Five-slice refinement
 
-| Model | Volume PSNR (dB) | SSIM | NMSE |
-|---|---:|---:|---:|
-| Frozen V2 | 35.561 | 0.8497 | 0.01392 |
-| V4 guided | 36.991 | 0.8904 | 0.01054 |
-| V4 control | 37.051 | 0.8935 | 0.01033 |
+Each slice supplies five magnitude channels. These represent the refined estimate, backbone estimate, undersampled root-sum-of-squares image, adjoint image and backprojected measurement residual. We crop to the reference dimensions and normalize by a common input-derived peak across the volume. The target intensities are excluded from the feature stack.
 
-The guided refiner improved PSNR over V2 in all 19 volumes. The paired mean gain was 1.430 dB (95% bootstrap interval 1.260 to 1.580 dB). Against the control, it improved PSNR in 5 of 19 volumes and averaged −0.060 dB (−0.095 to −0.025 dB). The control had higher SSIM in every volume. Three guided reconstructions exceeded 40 dB, with a maximum of 40.47 dB. On the 57 pilot slices the relative measured residual increased from 0.1750 to 0.1845 with guided refinement. Full-volume measurement residuals were not recorded.
+For each center slice, let fⱼ denote the five-channel features at offset j, with j ranging from −2 to 2. We clamp out-of-range indices to the closest boundary slice. We compute differences dⱼ = fⱼ − f₀ and concatenate them into 25 channels. A 3 × 3 convolution with 32 outputs, a SiLU activation and a 1 × 1 convolution produce five scores at each pixel. A softmax over the slice axis gives weights αⱼ.
 
-![PSNR per validation volume and guided versus control differences](results/v4/volume_pairs.png)  
-*Figure 3. All 19 validation volumes at 4×. Positive bars favor the guided model. The volume identifiers follow the evaluation order.*
+A second 3 × 3 convolution maps the concatenated weighted differences αⱼdⱼ to 15 channels. We add this tensor to the central three slices and pass the result through the residual U-Net. Zero initialization of the fusion convolution reproduces the three-slice input at the start of training. UAF-Net predicts a center-slice magnitude image. No further complex consistency step follows this prediction.
 
-On identical V2 validation predictions, averaging slice PSNR within each volume and then averaging across volumes yielded 31.45 dB. The volume calculation yielded 35.56 dB. This 4.11 dB difference arises entirely from the metric definition. Neither figure should be compared directly with the retrospective three-slice experiment on different volumes.
+dⱼ = fⱼ − f₀,     αⱼ = exp(sⱼ) / Σₖ exp(sₖ)   (3)
 
-## V5 adjacent-slice refinement at 4×
+Here sⱼ is the score for offset j. The sum extends over the five offsets at a fixed spatial location.
 
-We froze the V2 and V4 control networks. A 2,861,401-parameter residual U-Net processed the central slice and two neighbors. Each slice contributed V4 and V2 magnitude, undersampled coil root-sum-of-squares magnitude, adjoint magnitude and backprojected residual magnitude. Pooled feature differences provided three spatial scales with learned channel weights. We used the existing coil maps and learned V4 corrections. V5 predicts a magnitude correction without a subsequent complex data-consistency step.
+### 3.5. Training objective and optimization
 
-Training sampled a contiguous slab of up to 18 slices in each of 156 volumes, using interior slices as targets. The loss combined absolute error, normalized squared error, local structural dissimilarity and Fourier-domain error. We selected epoch 32 from 32 epochs by mean volume PSNR on the same 19 validation volumes used below. At volume boundaries we repeated the nearest available slice.
+We fixed the physics-based backbone at epoch 46 and the sensitivity refiner at epoch 12. The three-slice residual U-Net used three adjacent slices and learned channel weights across three spatial scales. We initialized the attention head’s residual core from the three-slice model at epoch 32. For each training volume we cached a contiguous slab of up to 16 slices, excluding two target locations at each end to preserve full context. We used batches of four, random in-plane flips and reversal of slice order.
 
-| Model | PSNR (dB) | SSIM | NMSE |
-|---|---:|---:|---:|
-| V2 | 35.561 | 0.8497 | 0.01392 |
-| V4 guided | 36.991 | 0.8904 | 0.01054 |
-| V4 control | 37.051 | 0.8935 | 0.01033 |
-| V5 | 38.305 | 0.9118 | 0.00765 |
+With error e = prediction − target, the training loss combined mean absolute error, 0.9 times normalized squared error, 0.06 times structural dissimilarity and 0.05 times the mean magnitude of the orthonormal real Fourier transform of e. The three-slice baseline used a normalized error weight of 0.4. The training similarity term used 7 × 7 local windows.
 
-The mean V5 minus V4 control PSNR difference was +1.254 dB (paired bootstrap 95% interval +1.109 to +1.454). V5 improved PSNR in 19 of 19 volumes. 6 volumes reached 40 dB. These intervals omit checkpoint-selection uncertainty. The results describe validation performance on this subset and cannot establish performance on the PromptMR benchmark.
+AdamW used initial learning rates of 0.00003 for the inherited core and 0.0001 for attention and fusion, weight decay of 0.0001 and an 18-epoch cosine schedule. Validation PSNR peaked at epoch 12. Training stopped after epoch 17 following five epochs without improvement.
 
-## V6 five-slice refinement
+L = MAE + 0.9 NMSE + 0.06 (1 − SSIM) + 0.05 Lfreq   (4)
 
-We initialized a five-slice model from V5 and added learned weights over differences between each slice and the center slice. A zero-initialized convolution preserved the original three-slice prediction before training. Training used a different retrospective 4× mask and up to 16 consecutive slices from each training volume. We excluded the outer two slices on each side of each slab from the targets and used a batch size of four. The V5 loss received an additional normalized squared error term with weight 0.5. The original core and new layers started at learning rates of 0.00003 and 0.0001, respectively. The V2 and V4 stages remained frozen.
+### 3.6. Final estimator
 
-Training stopped at epoch 17 after five epochs without improved validation PSNR. We selected epoch 12 and compared a single pass with the mean of four predictions after undoing horizontal and vertical flips. The predictions share one frozen front end. Both methods used the same 656 validation slices as V5.
+We apply the head to the original features, horizontal and vertical reflections and their combination. We undo each reflection and take the arithmetic mean of the four predictions. We retain the original orientation as the single-pass comparator.
 
-| Model | PSNR (dB) | SSIM | NMSE |
-|---|---:|---:|---:|
-| V5 | 38.305 | 0.9118 | 0.00765 |
-| V6 single pass | 38.356 | 0.9122 | 0.00758 |
-| V6 flip average | 38.405 | 0.9127 | 0.00753 |
+x̂ = (1/4) Σᵣ Tᵣ⁻¹ h(Tᵣ f)   (5)
 
-Single-pass V6 improved PSNR over V5 by 0.051 dB (paired 95% interval 0.034 to 0.069). Averaging the four orientations increased the gain to 0.100 dB (0.075 to 0.127). The flip average improved all 19 volumes. Six volumes reached 40 dB, the same count as V5. These validation estimates include checkpoint selection. Additional training, loss changes and wider slice context prevent attributing the entire gain to a single change.
+Here h is the trained magnitude head, f is the feature stack and Tᵣ denotes one of the four orientations.
 
-![Validation history and volume-level gains](results/v6/training.png)  
-*Figure 4. The left panel shows the 17 completed epochs. The right panel compares the selected V6 checkpoint with V5 using the same validation volumes.*
+### 3.7. Dataset and experimental protocol
 
-Flip dispersion correlated weakly with absolute error (mean within-volume correlation 0.281). An interval extending 1.96 flip standard deviations either side of the mean covered only 11.1% of reference intensities on average across volumes. This diagnostic shows that raw flip dispersion is unsuitable as a calibrated uncertainty interval.
+We used two Kaggle distributions of fastMRI multicoil knee data [1, 6, 7]. The first supplied 156 training volumes, 19 validation volumes and 19 volumes used in earlier experiments. The final comparison used 19 volumes from the second collection, selected by shuffling sorted paths with seed 20261229. Their filenames were disjoint from the first collection. We could not establish patient-level independence.
 
-V6 stores 3,962,202 parameters including the frozen stages. For one synthetic 15-coil input of 640 × 368 with 320 × 320 output, a single pass required approximately 1,031 GFLOPs in convolutional and linear layers, counting two operations per multiply-accumulate. This estimate excludes Fourier transforms, solver operations and elementwise arithmetic. The frozen front end accounts for 93% of the counted computation.
+At 4× we retained a central calibration band of approximately 8% of columns and sampled additional columns without replacement with exponentially decreasing weights away from the center. We used sampling seed 934000 plus the zero-based volume index. All methods shared the mask for each volume. The reference was the fully sampled root-sum-of-squares image.
 
-## Held-out evaluation
+Table 2. Volume allocation and use of reference data.
 
-We chose 19 volumes from the [additional multicoil knee collection](https://www.kaggle.com/datasets/arafatshovon/knee-multicoil-val) by shuffling sorted paths with seed 20261229 and taking the first 19. Their filenames were disjoint from those in the original 194-volume dataset. This establishes file-level separation only. The collections come from the same data source, and subject identity was not independently verified. Models shared masks within each volume at each acceleration. We used retrospective variable-density sampling with 8% central calibration at every rate. The cohort contains 711 slices.
+| Partition | Volumes | Purpose |
+|---|---|---|
+| Training | 156 | Fit the reconstruction stages |
+| Validation | 19 | Select checkpoints on 656 slices for UAF-Net |
+| Earlier evaluation | 19 | Separate exploratory experiments |
+| Additional evaluation | 19 | Compare fixed models on 711 slices |
 
-### Frozen 4× comparison
+### 3.8. Evaluation metrics
 
-| Model | PSNR (dB) | SSIM | NMSE |
-|---|---:|---:|---:|
-| V4 control | 37.251 | 0.9077 | 0.00852 |
-| V5 | 38.780 | 0.9276 | 0.00579 |
-| V6 | 38.835 | 0.9280 | 0.00573 |
-| V6 flip average | 38.894 | 0.9284 | 0.00566 |
-| VarNet | 40.316 | 0.9401 | 0.00444 |
+For each volume, PSNR was 10 log₁₀ of the squared reference peak divided by the mean squared error across all voxels. NMSE was total squared error divided by total squared reference intensity. We averaged slice structural similarity (SSIM) using the volume peak as the data range. Every volume contributed equally to each reported mean.
 
-V6 minus V5 averaged +0.055 dB (paired 95% interval +0.036 to +0.074).
+PSNR = 10 log₁₀ (P² / MSE)   (6)
 
-V6 flip average minus V5 averaged +0.114 dB (paired 95% interval +0.087 to +0.141).
+NMSE = ‖x̂ − t‖² / ‖t‖²   (7)
 
-V6 minus VarNet averaged -1.481 dB (paired 95% interval -1.900 to -1.082).
+Here t is the reference and P its peak. Mean volume PSNR reached 38.894 dB, whereas averaging per-slice scores yielded 34.934 dB. The main comparison uses volume PSNR.
 
-We used the [official pretrained fastMRI knee VarNet](https://github.com/facebookresearch/fastMRI/blob/main/fastmri_examples/varnet/run_pretrained_varnet_inference.py) with 12 cascades. Its original training distribution and possible overlap with this cohort limit attribution of any differences to architecture alone.
+### 3.9. Statistical analysis
 
-### Acceleration and neighboring-slice sensitivity
+We resampled the 19 paired volumes with replacement 10,000 times using seed 2026. We report the 2.5th and 97.5th percentiles of the mean differences. These intervals describe variation across sampled volumes for fixed checkpoints.
 
-We applied the 4× V5 weights without retraining at higher accelerations. Repeating each central slice three times tests sensitivity to adjacent information at inference. It is not a separately trained single-slice model.
+We measured the population standard deviation across orientations and its Pearson correlation with absolute error within each volume. We also measured coverage within 1.96 standard deviations of the mean.
 
-**4×**
+### 3.10. Implementation verification
+
+We combined the selected weights into one checkpoint. On a separate 36-slice, 15-coil file, the unified CPU implementation reproduced every voxel of the original averaged reconstruction at 320 × 320 resolution. This check verifies software equivalence and contributes no additional observations to the held-out comparison.
+
+## 4. Results and discussion
+
+### 4.1. Training behavior
+
+Validation PSNR increased from 38.283 dB after epoch 1 to 38.356 dB at epoch 12. At the selected checkpoint, averaging the four orientations increased validation PSNR to 38.405 dB. We retained epoch 12 for the held-out comparison.
+
+![Validation results](publication/figures/uaf-net-validation.png)
+
+Fig. 2. Validation trajectory and paired differences on the 19 development volumes. The held-out volumes did not determine checkpoint selection.
+
+### 4.2. Quantitative comparison
+
+Table 3. Frozen models at 4× on 19 held-out volumes. Higher PSNR and SSIM and lower NMSE indicate closer agreement with the reference.
 
 | Model | PSNR (dB) | SSIM | NMSE |
-|---|---:|---:|---:|
-| V5 | 38.780 | 0.9276 | 0.00579 |
-| V5 repeated center | 38.605 | 0.9264 | 0.00599 |
-| VarNet | 40.316 | 0.9401 | 0.00444 |
+|---|---|---|---|
+| Refiner output | 37.251 | 0.9077 | 0.008523 |
+| Three-slice baseline | 38.780 | 0.9276 | 0.005785 |
+| UAF-Net single pass | 38.835 | 0.9280 | 0.005728 |
+| UAF-Net four orientations | 38.894 | 0.9284 | 0.005662 |
+| Pretrained VarNet | 40.316 | 0.9401 | 0.004442 |
 
-**6×**
+### 4.3. Paired changes in PSNR
 
-| Model | PSNR (dB) | SSIM | NMSE |
-|---|---:|---:|---:|
-| V5 | 36.060 | 0.8983 | 0.01054 |
-| V5 repeated center | 36.014 | 0.8977 | 0.01067 |
-| VarNet | 38.746 | 0.9247 | 0.00595 |
+Table 4. Differences use unrounded volume measurements. A win means a positive difference.
 
-**8×**
+| First model minus comparator | Mean (dB) | 95% interval (dB) | Wins |
+|---|---|---|---|
+| Single pass − baseline | +0.055 | +0.036 to +0.074 | 17/19 |
+| Average − single pass | +0.059 | +0.048 to +0.070 | 19/19 |
+| Average − baseline | +0.114 | +0.087 to +0.141 | 18/19 |
+| Average − VarNet | -1.422 | -1.832 to -1.031 | 0/19 |
 
-| Model | PSNR (dB) | SSIM | NMSE |
-|---|---:|---:|---:|
-| V5 | 33.869 | 0.8635 | 0.01731 |
-| V5 repeated center | 33.833 | 0.8627 | 0.01747 |
-| VarNet | 37.525 | 0.9105 | 0.00754 |
+Averaging improved PSNR on every volume relative to single-pass UAF-Net. The final estimator exceeded the three-slice baseline on 18 volumes. VarNet had higher PSNR on all 19 volumes.
 
-At 4× on a Tesla T4, median inference time per slice was 1054.0 ms for V5 and 558.8 ms for pretrained VarNet. V6 timing was not measured. Timing used synchronized GPU forward calls, excluding disk access, input preprocessing and host transfers. The V5 refinement head used batches of up to four slices. Memory values are incremental peak allocations above the input and loaded model footprint.
+### 4.4. Contribution of neighboring slices
 
-Across held-out volumes, mean flip-dispersion correlation with absolute error was 0.341. The mean fraction of reference pixels within 1.96 standard deviations was 11.6%. Flip dispersion is an exploratory diagnostic, not a calibrated error distribution.
+We replaced both neighbors in the trained three-slice baseline with copies of the center slice. Mean PSNR at 4× fell from 38.780 to 38.605 dB. Genuine neighboring slices improved the score on all 19 volumes by a mean of 0.175 dB (95% interval 0.144 to 0.209). Repeated inputs change the distribution seen during training. This comparison measures sensitivity to the inputs and cannot quantify the advantage over a separately trained single-slice model.
 
-## Discussion and limitations
+### 4.5. Disagreement across orientations
 
-A better magnitude estimate can coincide with a larger complex measurement residual. Approximate sensitivity maps and limited solver iterations may contribute to this difference. The present experiments cannot separate those explanations. The reused evaluation split, central slice selection and single training seed limit generalization. The validation mixture assigns different slice offsets to different accelerations. Its aggregate scores cannot be compared directly with the retrospective 4× results. The V4 volume analysis reused validation data for continuation and cannot establish independent generalization. External evaluation, comparison with independently trained learned baselines and assessment of pathology preservation remain necessary before drawing clinical conclusions.
+The mean within-volume correlation between flip dispersion and absolute error was 0.341. Only 11.6% of reference pixels fell within 1.96 flip standard deviations of the predicted mean. The orientations share a model and measurements. A shared error can persist in every orientation and yield little variation. These intervals therefore offer poor coverage as an uncertainty measure.
 
-## Conclusion
+### 4.6. Acceleration and computational cost
 
-At 4×, single-pass V6 improved mean volume PSNR by 0.055 dB over V5. Four-way averaging added 0.059 dB. The final estimate exceeded V5 on 18 of 19 held-out volumes and remained 1.422 dB below pretrained VarNet on average. Changes in training, loss and slice context limit attribution of the gain to attention alone. The magnitude results do not establish calibrated uncertainty or improved agreement with acquired measurements.
+At 6× and 8×, applying the frozen 4× three-slice weights yielded 36.060 and 33.869 dB, respectively. Pretrained VarNet yielded 38.746 and 37.525 dB. We evaluated UAF-Net only at 4×.
 
-## Reproducibility
+UAF-Net contained 3,962,202 parameters including frozen stages. The convolutional and linear operations in a single pass accounted for approximately 1,031 GFLOPs for a 15-coil input of 640 × 368 pixels. This estimate excludes Fourier transforms and solver operations. We did not measure end-to-end UAF-Net latency.
 
-The [V6 checkpoint and metrics](https://www.kaggle.com/code/sivakarthick0801/uaf-v6-five-slice/output?scriptVersionId=390068889) were saved as a private Kaggle version.
+### 4.7. Interpretation and limitations
 
-The [V5 training run](https://www.kaggle.com/code/bharani25/uaf-v5) supplied the 32-epoch history, validation measurements and model weights. The separate recovery job is excluded.
+The improvement over the three-slice baseline came from two changes of similar magnitude. The single-pass change contributed 0.055 dB. Averaging four orientations added 0.059 dB. The second contrast holds the learned weights fixed. The first also changes the training samples, objective and optimization history. A matched retraining experiment would be needed to isolate the effect of five-slice attention.
 
-The [paired V4 training run](https://www.kaggle.com/code/sivakarthick0801/uaf-v4-paired-pilot) and [full-volume validation](https://www.kaggle.com/code/sivakarthick0801/uaf-v4-volume-validation) used the same ordered validation split. We evaluated epoch 12 for both models.
+The pretrained VarNet comparison provides a useful performance reference. Its training distribution and possible overlap with the evaluation cohort remain uncertain. The observed 1.422 dB advantage cannot be attributed solely to architecture. Both collections represent the same underlying data source, and a single training run leaves variation across initializations unmeasured.
 
-The reported frequency-only endpoint came from the original interactive checkpoint. A fallback job resumed the same trajectory from update 8,736 and was excluded from all comparisons. The [frequency-only run](https://www.kaggle.com/code/sivakarthick0801/uaf-frequency-study/edit) used an interactive Kaggle session. The [uncertainty-only run](https://www.kaggle.com/code/sivakarthick0801/uaf-uncertainty-study) used a saved version. These private sessions require account access. The fixed seed was 42 for model initialization. The cohort split was by file, and patient-level independence was not established.
+Magnitude fidelity and agreement with acquired measurements address different questions. The final magnitude operation does not retain a unique phase, so a complex residual for the final output would require additional assumptions. No reader study assessed diagnostic accuracy or preservation of pathology.
 
-[Code and reproducibility materials](https://github.com/Siva05-code/uaf)
+## 5. Conclusion
+
+In summary, four-orientation UAF-Net yielded a small, consistent improvement over the three-slice baseline at 4×. The clearest reproducible effect was the incremental benefit of averaging the same model across orientations. Independent cohorts and matched training controls remain priorities for evaluating generalization.
+
+## Code and data availability
+
+The implementation, model inventory and coded volume results are available at https://github.com/Siva05-code/uaf/tree/9a9aeb6. Source data are available through the listed collections subject to their access terms. Individual scan images are excluded from this public copy.
+
+## References
+
+[1]  Zbontar J et al. fastMRI: An Open Dataset and Benchmarks for Accelerated MRI. 2018. https://arxiv.org/abs/1811.08839
+
+[2]  Aggarwal HK, Mani MP, Jacob M. MoDL: Model Based Deep Learning Architecture for Inverse Problems. 2017. https://arxiv.org/abs/1712.02862
+
+[3]  Sriram A et al. End-to-End Variational Networks for Accelerated MRI Reconstruction. 2020. https://arxiv.org/abs/2004.06688
+
+[4]  Fabian Z, Tinaz B, Soltanolkotabi M. HUMUS-Net: Hybrid unrolled multi-scale network architecture for accelerated MRI reconstruction. 2022. https://arxiv.org/abs/2203.08213
+
+[5]  TTMRI: Multislice texture transformer network for undersampled MRI reconstruction. IET Image Processing. https://doi.org/10.1049/ipr2.13089
+
+[6]  Kaggle. fastMRI Knee Multicoil. https://www.kaggle.com/datasets/arafatshovon/fastmri-knee-multicoil
+
+[7]  Kaggle. Knee Multicoil Val. https://www.kaggle.com/datasets/arafatshovon/knee-multicoil-val

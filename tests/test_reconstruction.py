@@ -4,7 +4,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 import torch
-from reconstruct_v6 import reconstruct
+from compare_reconstructions import reconstruct
 from uaf import transform
 
 

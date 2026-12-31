@@ -5,7 +5,7 @@ import torch
 import numpy as np
 import h5py
 from uaf import device, UAF, crop, sample, split_files
-from v4 import Refiner
+from sensitivity_refiner import Refiner
 from volume_eval import volume_metrics
 
 

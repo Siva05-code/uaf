@@ -77,10 +77,10 @@ This saves a reconstruction PNG and an NPZ with prediction, target and predicted
 | Path | Purpose |
 |---|---|
 | [uaf.py](../uaf.py) | Multicoil operators, masks, image metrics and model |
-| [train_v2.py](../train_v2.py) | Restartable trainer and validation |
+| [train_backbone.py](../train_backbone.py) | Restartable trainer and validation |
 | [build_kaggle.py](../kaggle_jobs/build_kaggle.py) | Generate the notebook and private CLI payload with KAGGLE_OWNER set |
-| [prepare_v2.py](../tools/prepare_v2.py) | Checkpoint verification and private evaluation script generator |
-| [report_v2.py](../reporting/report_v2.py) | Volume metrics, uncertainty analysis and reconstruction gallery |
+| [prepare_backbone.py](../tools/prepare_backbone.py) | Checkpoint verification and private evaluation script generator |
+| [report_backbone.py](../reporting/report_backbone.py) | Volume metrics, uncertainty analysis and reconstruction gallery |
 | [reconstruct.py](../reconstruct.py) | Single-slice reconstruction |
 | [test_resume.py](../tests/test_resume.py) | Synthetic interruption and recovery test |
 | [results/v2](../results/v2) | V2 training curves, evaluation and uncertainty metrics |

@@ -3,8 +3,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 if __name__ == "__main__":
-    files = ["inference.py", "uaf_net.py", "uaf.py", "v4.py", "v5.py", "v6.py",
-             "train_v5.py", "volume_eval.py", "requirements.txt",
+    files = ["inference.py", "uaf_net.py", "uaf.py", "sensitivity_refiner.py", "three_slice_baseline.py", "five_slice_attention.py",
+             "train_baseline.py", "volume_eval.py", "requirements.txt",
              "outputs/final/uaf_net_final.pt", "outputs/final/SHA256SUMS"]
     with ZipFile("outputs/UAF-Net-Inference.zip", "w", ZIP_DEFLATED) as archive:
         for path in files:
@@ -22,6 +22,6 @@ python inference.py input.h5 output.h5 --seed 934000
 Supply a fully sampled fastMRI multicoil knee volume with complex kspace and reconstruction_rss.
 Sampling is retrospective at 4×. Use a new output path. The reconstruction dataset contains
 the final four-orientation estimate in original magnitude units. Add --single to use one orientation.
-The included train_v5.py provides feature preparation. No training or other weights are required.
+The included train_baseline.py provides feature preparation. No training or other weights are required.
 Keep scans and outputs private. Research use only.
 """)

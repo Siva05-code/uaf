@@ -66,7 +66,7 @@ def curves():
 
 def render():
     html=markdown.markdown(Path("paper.md").read_text(),extensions=["tables"])
-    for p in [*root.glob("*.png"), *Path("results/v4").glob("*.png"), *Path("results/v6").glob("*.png")]:
+    for p in Path("publication/figures").glob("*.png"):
         html=html.replace(str(p),"data:image/png;base64,"+base64.b64encode(p.read_bytes()).decode())
     Path("docs/paper.html").write_text("""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>UAF-Net | Multicoil knee MRI</title>

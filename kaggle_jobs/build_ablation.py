@@ -6,7 +6,7 @@ for variant in ('frequency','uncertainty'):
     dest = Path('.private') / variant
     dest.mkdir(exist_ok=True, parents=True)
     core = Path('uaf.py').read_text().replace('variant = "full"', f'variant = "{variant}"')
-    train = Path('train_v2.py').read_text()
+    train = Path('train_backbone.py').read_text()
     train = '\n'.join(l for l in train.splitlines() if not l.startswith('from uaf import'))
     train = train.replace('sd = (crop(s, d[4]) / 2).exp()', 'sd = (crop(s, d[4]) / 2).exp() if s is not None else None')
     train = train.replace('norm(error).clamp_min(1e-9))]', 'norm(error).clamp_min(1e-9)) if sd is not None else 0.]')

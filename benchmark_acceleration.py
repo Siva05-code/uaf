@@ -4,8 +4,8 @@ import torch,sys,subprocess,hashlib,io,csv,random,time,json
 import numpy as np
 import h5py
 from uaf import device,sample,crop,UAF
-from v4 import Refiner
-from v5 import features,adjacent,V5
+from sensitivity_refiner import Refiner
+from three_slice_baseline import features,adjacent,V5
 from volume_eval import volume_metrics
 
 

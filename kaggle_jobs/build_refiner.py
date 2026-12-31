@@ -19,7 +19,7 @@ evaluate(payload)
 if mode=='pilot':
     source=source.replace('\nevaluate(payload)\n','\n')
     title='UAF V4 Paired Pilot'
-    source+=add('v4')+add('train_v4').replace("from v4 import Refiner, objective","")+"""
+    source+=add('sensitivity_refiner')+add('train_refiner').replace("from sensitivity_refiner import Refiner, objective","")+"""
 for attempt in range(3):
     try:
         run_pilot(payload)
@@ -35,7 +35,7 @@ for attempt in range(3):
 if mode=='validate':
     title='UAF V4 Volume Validation'
     source=source.replace('\nevaluate(payload)\n','\n')
-    source+=add('v4')+add('evaluate_v4').replace('from v4 import Refiner','').replace('from volume_eval import volume_metrics','')+'\nfull_validation(payload)\n'
+    source+=add('sensitivity_refiner')+add('evaluate_refiner').replace('from sensitivity_refiner import Refiner','').replace('from volume_eval import volume_metrics','')+'\nfull_validation(payload)\n'
 compile(source,'job','exec')
 (folder/'job.py').write_text(source)
 meta=dict(id='sivakarthick0801/'+title.lower().replace(' ','-'),title=title,code_file='job.py',language='python',kernel_type='script',is_private=True,enable_gpu=True,enable_internet=False,dataset_sources=['arafatshovon/fastmri-knee-multicoil'],kernel_sources=[])

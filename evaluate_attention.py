@@ -6,10 +6,10 @@ import h5py
 import csv
 from pathlib import Path
 from uaf import device
-from v5 import V5,adjacent
-from v6 import V6,predict6
-from train_v5 import prepare_volume
-from train_v6 import frozen_models
+from three_slice_baseline import V5,adjacent
+from five_slice_attention import V6,predict6
+from train_baseline import prepare_volume
+from train_attention import frozen_models
 from volume_eval import volume_metrics
 
 @torch.no_grad()

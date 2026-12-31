@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from uaf import device, sample, UAF, split_files, metrics, verify
-from v4 import Refiner, objective
+from sensitivity_refiner import Refiner, objective
 
 
 def atomic(obj,path):

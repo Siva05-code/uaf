@@ -4,11 +4,11 @@ from pathlib import Path
 
 import h5py
 import torch
-from train_v5 import prepare_volume
+from train_baseline import prepare_volume
 from uaf import UAF, device
-from v4 import Refiner
-from v5 import V5, adjacent
-from v6 import V6, predict6
+from sensitivity_refiner import Refiner
+from three_slice_baseline import V5, adjacent
+from five_slice_attention import V6, predict6
 from volume_eval import volume_metrics
 
 

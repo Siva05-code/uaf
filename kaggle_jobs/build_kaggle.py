@@ -12,7 +12,7 @@ def build(folder, owner, slug, segment=50, previous=None):
         + "\n"
         + "".join(
             line
-            for line in Path("train_v2.py").read_text().splitlines(True)
+            for line in Path("train_backbone.py").read_text().splitlines(True)
             if not line.startswith("from uaf import")
         )
     )

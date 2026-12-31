@@ -2,7 +2,7 @@
 
 The [unified V6 checkpoint](final/uaf_net_final.pt) is sufficient for [final inference](../inference.py). It contains the backbone, refiner and complete V6 head, including the learned core. Verify with `shasum -a 256 -c outputs/final/SHA256SUMS` from the project root. Rebuild with `python -m tools.export_final` from the selected V2, V4 and V6 files below. The export checks every tensor against the source modules.
 
-For [historical comparisons](../reconstruct_v6.py), keep these paths relative to the repository root.
+For [historical comparisons](../compare_reconstructions.py), keep these paths relative to the repository root.
 
 | Stage | File | Purpose |
 |---|---|---|

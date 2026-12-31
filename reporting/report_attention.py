@@ -5,7 +5,7 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from analysis.analyze_v6 import read,score,main,out
+from analysis.analyze_attention import read,score,main,out
 
 main()
 rows=read(out/'v6_validation.csv')
@@ -17,23 +17,24 @@ assert len(h)==17 and np.argmax([float(r['PSNR']) for r in h])==11
 fig,axes=plt.subplots(1,2,figsize=(10,3.6))
 x=np.arange(1,18)
 axes[0].plot(x,[float(r['PSNR']) for r in h],color='#146e6c',marker='o',ms=3)
-axes[0].axhline(v5.mean(),ls='--',color='#485369',label='Frozen V5')
+axes[0].axhline(v5.mean(),ls='--',color='#485369',label='Three-slice baseline')
 axes[0].scatter([12],[v6.mean()],color='#b54813',s=45,label='Selected epoch',zorder=4)
 axes[0].set(xticks=[1,4,8,12,17],xlabel='Epoch',ylabel='Mean PSNR (dB)')
-axes[0].set_title('V6 validation history',loc='left')
+axes[0].set_title('UAF-Net validation history',loc='left')
 axes[0].ticklabel_format(useOffset=False,axis='y')
 x=np.arange(1,20)
 axes[1].bar(x-.2,v6-v5,width=.4,color='#485369',label='Single pass')
 axes[1].bar(x+.2,flip-v5,width=.4,color='#148277',label='Flip average')
 axes[1].axhline(0,color='#324050',lw=.8)
 axes[1].set(xticks=[1,5,10,15,19],xlabel='Validation volume',ylabel='PSNR change (dB)')
-axes[1].set_title('Paired change from V5',loc='left')
+axes[1].set_title('Change from three-slice baseline',loc='left')
 for ax in axes:
     ax.legend(frameon=False,fontsize=8)
     ax.spines[['top','right']].set_visible(False)
     ax.grid(axis='y',alpha=.16)
 fig.tight_layout()
 fig.savefig(out/'training.png',dpi=200)
+fig.savefig('publication/figures/uaf-net-validation.png',dpi=200)
 plt.close(fig)
 section="""## V6 five-slice refinement
 
@@ -57,7 +58,7 @@ Flip dispersion correlated weakly with absolute error (mean within-volume correl
 V6 stores 3,962,202 parameters including the frozen stages. For one synthetic 15-coil input of 640 × 368 with 320 × 320 output, a single pass required approximately 1,031 GFLOPs in convolutional and linear layers, counting two operations per multiply-accumulate. This estimate excludes Fourier transforms, solver operations and elementwise arithmetic. The frozen front end accounts for 93% of the counted computation.
 
 """
-paper=Path('paper.md')
+paper=Path('experiment-history.md')
 s=paper.read_text()
 a=s.split('## Discussion and limitations')[0].split('## V6 five-slice')[0]
 b=s.split('## Discussion and limitations',1)[1]

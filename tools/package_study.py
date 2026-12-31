@@ -9,12 +9,13 @@ files=['README.md','KAGGLE.md','paper.md','docs/index.html','docs/paper.html','r
 files += [str(p) for p in Path('.').glob('*.py')]
 files += [str(p) for p in Path('results').glob('*/*') if p.suffix in ('.csv','.png','.json','.md')]
 files += [str(p) for d in ('reporting','kaggle_jobs','analysis','tools','tests') for p in Path(d).glob('*.py')]
+files += ['experiment-history.md'] + [str(p) for p in Path('publication/figures').glob('*.png')]
 files=sorted(set(files))
 s=Path('docs/index.html').read_text()
 assert '<main>' in s and 'V6 flip average' in s and '<<article' not in s
 for js in re.findall('<script>(.*?)</script>',s,re.S):
     subprocess.run(['node','--check'],input=js,text=True,check=True)
-assert Path('docs/paper.html').read_text().count('data:image/png')>=4
+assert Path('docs/paper.html').read_text().count('data:image/png')>=2
 archive='outputs/UAF_V6_Study.zip'
 with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED) as z:
     for name in files:

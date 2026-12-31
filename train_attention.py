@@ -5,10 +5,10 @@ import numpy as np
 import h5py
 import torch
 from uaf import device,UAF,split_files,verify
-from v4 import Refiner
-from v5 import V5,v5_loss
-from v6 import V6,five,predict6
-from train_v5 import prepare_volume,write_state
+from sensitivity_refiner import Refiner
+from three_slice_baseline import V5,v5_loss
+from five_slice_attention import V6,five,predict6
+from train_baseline import prepare_volume,write_state
 from volume_eval import volume_metrics
 
 

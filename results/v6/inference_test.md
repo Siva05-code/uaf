@@ -1,6 +1,6 @@
 # HDF5 reconstruction check
 
-We ran reconstruct_v6.py on CPU using one fully sampled fastMRI knee volume with 36 slices and 15 coils. The input k-space dimensions were 36 × 15 × 640 × 372. The retrospective sampling rate was 4× with seed 934000. This single-file integration check uses the original dataset and is separate from the 19-volume held-out evaluation.
+We ran compare_reconstructions.py on CPU using one fully sampled fastMRI knee volume with 36 slices and 15 coils. The input k-space dimensions were 36 × 15 × 640 × 372. The retrospective sampling rate was 4× with seed 934000. This single-file integration check uses the original dataset and is separate from the 19-volume held-out evaluation.
 
 | Output dataset | PSNR (dB) | SSIM | NMSE |
 |---|---:|---:|---:|
